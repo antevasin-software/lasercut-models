@@ -201,7 +201,7 @@ The roof stops the sides lifting (they sit 0.5 mm under it), and gravity keeps t
 
 **Tray and canopy (optional add-ons, docs/tray-canopy-addons.md).** The tray is a rim on the porch: its sides hook down through the porch and slide 6 mm towards the house; its front goes onto hooks at the sides' front ends and slides 6 mm down, held by gravity, while plain tabs under it drop into the porch. The canopy is a plate on two brackets beside the entrance: the brackets hook into the front wall and slide 6 mm down, as the perch does, and the plate is laid on over a tab on each. Order after the roof: canopy, tray, perch.
 
-**Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward.
+**Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward. The app works that out from the parts as they will be cut (`src/core/massCentre.ts`): every outline, hook, tab, slot and hole, and every add-on, with no formula to keep up to date per part. As the loop is itself part of the weight, it starts from the prototype's estimate and repeats until the loop stops moving. The prototype's simpler area formulas are kept as `deriveGabledBox(spec, 'prototype')`; they put the loop at most about 0.2 mm from the cut-parts answer, so the default loop is at 62.7 mm, not the prototype's 62.6. Neither counts what goes in the house (nest, bird, food in the tray), or the base bending.
 
 ## Build steps and what "done" means
 
@@ -213,6 +213,7 @@ Done when:
 
 - For the default design, every point in the TypeScript output matches the Python prototype's SVG to within 0.01 mm. Produce the reference with `python3 reference/birdhouse.py --out reference.svg`.
 - The same holds for at least three other settings: width 120 and 200, thickness 3 and 6, pitch 30 and 45.
+- Since the balance point is worked out from the cut parts (see Balance), this comparison uses `generate(spec, 'prototype')`, which places the loop with the prototype's formula. Nothing else differs.
 - Every check in `reference/check.py` exists as a Vitest test and passes.
 
 ### 2. 3D view with sliders

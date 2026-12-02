@@ -1,5 +1,6 @@
 // Build step 1, done when: every point in the TypeScript SVG matches the Python
 // prototype's SVG to within 0.01 mm, for the default design and the other settings.
+// The loop is placed with the prototype's balance formula here; the app uses the cut parts (BUILD_BRIEF, Balance).
 import { describe, expect, it } from 'vitest';
 import { exportSvg } from '../../../src/core/export/svg.ts';
 import { generate } from '../../../src/core/templates/gabledBox.ts';
@@ -17,7 +18,7 @@ describe('SVG matches the Python prototype', () => {
   for (const name of Object.keys(SETTINGS)) {
     it(name, () => {
       const spec = specFor(name);
-      const ours = split(exportSvg(generate(spec), spec.sheet));
+      const ours = split(exportSvg(generate(spec, 'prototype'), spec.sheet));
       const theirs = split(fixture(name));
       // Same elements, attributes, labels and point counts, in the same order.
       expect(ours.shape.split('\n')).toEqual(theirs.shape.split('\n'));
@@ -36,6 +37,6 @@ describe('SVG matches the Python prototype', () => {
   // If an intentional change breaks this, regenerate nothing; fix the port or update the brief.
   it.each(Object.keys(SETTINGS))('%s is byte-identical', (name) => {
     const spec = specFor(name);
-    expect(exportSvg(generate(spec), spec.sheet)).toBe(fixture(name));
+    expect(exportSvg(generate(spec, 'prototype'), spec.sheet)).toBe(fixture(name));
   });
 });

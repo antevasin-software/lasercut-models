@@ -73,8 +73,3 @@ export function perchSteps(p: PerchDims): AssemblyStep[] {
       panels: [PERCH_PANEL], kind: 'slide', direction: [0, 0, -1], distance: p.ov },
   ];
 }
-
-/** Area and front-to-back centre of the strip, for the balance point. */
-export function perchMass(p: PerchDims): [number, number][] {
-  return [[p.perchL * PERCH.height, -p.perchL / 2]];
-}
