@@ -2,7 +2,9 @@ import { useId, useLayoutEffect, useRef, useState, type Dispatch } from 'react';
 import type { ChangeReply } from '../../core/designChange.ts';
 import { MAX_REQUEST_LENGTH } from '../../core/designChange.ts';
 import type { DesignSpec } from '../../core/types.ts';
+import { askServer, NeedsPasscode } from '../claudeApi.ts';
 import { applyChange, changeRequest, type ChangeResult } from '../describe.ts';
+import { PasscodeAsk } from './PasscodeAsk.tsx';
 import type { DesignAction } from '../state.ts';
 import { loadWishes, saveWishes, type Wish } from '../wishes.ts';
 
@@ -15,7 +17,7 @@ type State =
   | { stage: 'idle' }
   | { stage: 'asking' }
   | { stage: 'done'; words: string; reply: ChangeReply; result: ChangeResult; before: DesignSpec; undone: boolean }
-  | { stage: 'failed'; error: string };
+  | { stage: 'failed'; error: string; passcode?: boolean };
 
 /** Describe a change in words; Claude sets the design's settings to match, or says what it cannot do. */
 export function DescribeChange({ spec, dispatch }: Props) {
@@ -38,13 +40,8 @@ export function DescribeChange({ spec, dispatch }: Props) {
     if (!text) return;
     setState({ stage: 'asking' });
     try {
-      const res = await fetch('/api/describe-change', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(changeRequest(spec, text)),
-      });
-      const json = await res.json().catch(() => ({})) as { reply?: ChangeReply; error?: string };
-      if (!res.ok || !json.reply) throw new Error(json.error ?? `Claude did not answer (${res.status}).`);
+      const json = await askServer<{ reply?: ChangeReply }>('/api/describe-change', changeRequest(spec, text), 'Could not reach Claude. Is the server running?');
+      if (!json.reply) throw new Error('Claude did not answer.');
       const result = applyChange(spec, json.reply);
       if (result.spec !== spec) dispatch({ type: 'load', spec: result.spec });
       if (json.reply.notPossible) {
@@ -55,8 +52,7 @@ export function DescribeChange({ spec, dispatch }: Props) {
       setState({ stage: 'done', words: text, reply: json.reply, result, before: spec, undone: false });
       setWords('');
     } catch (e) {
-      const msg = e instanceof TypeError ? 'Could not reach Claude. Is the dev server running?' : e instanceof Error ? e.message : String(e);
-      setState({ stage: 'failed', error: msg });
+      setState({ stage: 'failed', error: e instanceof Error ? e.message : String(e), passcode: e instanceof NeedsPasscode });
     }
   };
 
@@ -78,7 +74,9 @@ export function DescribeChange({ spec, dispatch }: Props) {
       </button>
       <p className="note">Claude changes the same settings you can, within their ranges. It cannot add new parts yet.</p>
 
-      {state.stage === 'failed' && <p className="alert" role="alert">{state.error}</p>}
+      {state.stage === 'failed' && (state.passcode
+        ? <PasscodeAsk message={state.error} onSaved={() => void ask()} />
+        : <p className="alert" role="alert">{state.error}</p>)}
       {state.stage === 'done' && (
         <div className="describe-result" aria-live="polite">
           <p className="asked">“{state.words}”</p>

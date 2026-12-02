@@ -1,6 +1,6 @@
 // The /api routes. The handle* functions are plain (body in, status and JSON
 // out) so any host can run them; jsonRoute adapts one to Node's http, which is
-// what the Vite dev and preview servers use.
+// what the Vite dev server and the production server (prod.ts) use.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkChangeRequest, type ChangeReply, type ChangeRequest } from '../src/core/designChange.ts';
@@ -13,7 +13,7 @@ export const MAX_BODY = 8 * 1024 * 1024;   // bytes of JSON: a 1568 px JPEG is w
 
 export type RouteResponse<T> = { status: 200; json: T } | { status: number; json: { error: string } };
 
-const NO_KEY = { status: 503, json: { error: 'Claude is not set up: add ANTHROPIC_API_KEY to .env.local and restart the dev server.' } };
+const NO_KEY = { status: 503, json: { error: 'Claude is not set up: the server needs ANTHROPIC_API_KEY (in .env.local when running it yourself, then restart it).' } };
 
 async function answer<T>(work: () => Promise<T>): Promise<RouteResponse<T>> {
   try {

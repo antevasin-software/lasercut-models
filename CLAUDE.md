@@ -22,6 +22,7 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 | docs/perch-addon.md | The second add-on part: a perch hooked into a slot under the entrance. Built. |
 | docs/tray-canopy-addons.md | Third and fourth add-ons: a rim round the porch, and a canopy over the entrance. Built. |
 | docs/save-and-share.md | Save and open design files, share links, the design remembered in the browser. Built. |
+| docs/deploy.md | Deploying: the production server (npm start), the passcode and limits on the Claude routes, Railway. Built. |
 | docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Deferred: do not start without asking. |
 
 ## Running things
@@ -29,6 +30,8 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 - Dev server: `npm run dev` on port 5180. `npm run dev:lan` also serves it to
   other devices on the network, for trying it on a phone.
 - Type check: `npm run typecheck`. Tests: `npm test`.
+- Production: `npm run build`, then `npm start` (server/prod.ts, on `PORT` or 8080).
+  There the Claude routes need `CLAUDE_PASSCODE` as well as the key; see docs/deploy.md.
 - The sketch reader and "describe a change" need `ANTHROPIC_API_KEY` in `.env.local` (see `.env.example`);
   restart the dev server after adding it. The key stays on the server. Tests
   use a stand-in for Claude; a real call costs money, so ask before making one.
