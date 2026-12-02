@@ -3,11 +3,12 @@
 // the rest are under "More settings". Claude's "describe a change" works through
 // this same list, so it can change nothing the user could not change by hand.
 // Pure data and functions, so the reducer can be tested without React.
-import type { Body, DesignSpec, Feature } from '../../core/types.ts';
+import { PLINTH } from '../../core/addOns/plinth.ts';
+import type { AddOn, Body, DesignSpec, Feature } from '../../core/types.ts';
 
 export type SliderKey =
   | 'width' | 'depthRatio' | 'wallRatio' | 'pitch' | 'thickness'
-  | 'entrance' | 'entranceHeight' | 'porch'
+  | 'entrance' | 'entranceHeight' | 'porch' | 'plinth'
   | 'sideInset' | 'baseMargin' | 'eaveOverhang' | 'frontOverhang' | 'backOverhang' | 'loopWidth' | 'loopHole';
 
 export interface SliderDef {
@@ -31,12 +32,15 @@ export interface SliderDef {
 type RoundHole = Extract<Feature, { kind: 'roundHole' }>;
 type Loop = Extract<Feature, { kind: 'hangingLoop' }>;
 type Gable = Extract<Body['roof'], { kind: 'gable' }>;
+type Plinth = Extract<AddOn, { kind: 'plinth' }>;
 
 const body = (spec: DesignSpec): Body => spec.bodies[0];
 const hole = (spec: DesignSpec): RoundHole | undefined =>
   spec.features.find((f): f is RoundHole => f.kind === 'roundHole');
 const loop = (spec: DesignSpec): Loop | undefined =>
   spec.features.find((f): f is Loop => f.kind === 'hangingLoop');
+const plinthOf = (spec: DesignSpec): Plinth | undefined =>
+  spec.addOns.find((a): a is Plinth => a.kind === 'plinth');
 const gable = (spec: DesignSpec): Gable | undefined => {
   const r = body(spec).roof;
   return r.kind === 'gable' ? r : undefined;
@@ -130,7 +134,18 @@ export const SLIDERS: SliderDef[] = [
     show: (s) => mm(body(s).base.porch),
   },
   {
-    key: 'baseMargin', label: 'Base edge', unit: 'mm', min: 0, max: 40, step: 1, advanced: true,
+    key: 'plinth', label: 'Plinth', unit: 'mm', min: 0, max: PLINTH.max, step: 1,
+    about: `Height of a plinth under the base: strips that make the base look like one deep block, flush with it at the front and back and set ${PLINTH.sideInset} mm in at the sides. 0 means no plinth; otherwise at least ${PLINTH.min} mm.`,
+    get: (s) => plinthOf(s)?.height ?? 0,
+    set: (s, v) => edit(s, (n) => {
+      n.addOns = n.addOns.filter((a) => a.kind !== 'plinth');
+      // Below the minimum there is no room for its hooks: snap up to it.
+      if (v > 0) n.addOns.push({ kind: 'plinth', body: body(n).id, height: Math.max(PLINTH.min, v) });
+    }),
+    show: (s) => { const pl = plinthOf(s); return pl ? mm(pl.height) : 'none'; },
+  },
+  {
+    key: 'baseMargin', label: 'Base edge', unit: 'mm', min: 7, max: 40, step: 1, advanced: true,   // below 7 the back wall's hook slots run off the base
     about: 'How far the base sticks out beyond the walls at the two sides and the back.',
     get: (s) => body(s).base.margin,
     set: (s, v) => edit(s, (n) => { body(n).base.margin = v; }),

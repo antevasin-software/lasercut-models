@@ -114,7 +114,8 @@ export type Feature =
 export type AddOn =
   | { kind: 'canopy'; body: string; face: Face; width: number; depth: number; heightRatio: number }
   | { kind: 'tray'; body: string; face: Face; width: number; depth: number; heightRatio: number }
-  | { kind: 'perch'; body: string; face: Face; length: number; heightRatio: number };
+  | { kind: 'perch'; body: string; face: Face; length: number; heightRatio: number }
+  | { kind: 'plinth'; body: string; height: number };   // built: docs/plinth-addon.md
 
 // ---------- what the generator produces ----------
 
@@ -193,6 +194,8 @@ The roof stops the sides lifting (they sit 0.5 mm under it), and gravity keeps t
 **Ridge.** The two roof panels are different. The right one stops just short of the peak. The left one runs past the peak and laps over it. This is what lets the second panel go on without hitting the first.
 
 **Hanging loop.** A ridge beam runs front to back, with a tenon through a closed slot in each gable, so the weight is carried by the gables. The loop rises through a notch in both roof panels. Each notch is 4 mm longer than the loop needs, so the roof can slide past it. That leaves a slot of about 4 by 31 mm each side of the loop. Known compromise.
+
+**Plinth (optional add-on, docs/plinth-addon.md).** Four strips under the base. The plinth sides hook up through the base and slide 6 mm towards the back; the plinth front and back go onto hooks at the sides' ends and slide 6 mm down, held by gravity, and then block the sides from sliding back. This happens with the base on its own, before the walls are lowered onto it; the plinth slides sideways with the base.
 
 **Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward.
 
