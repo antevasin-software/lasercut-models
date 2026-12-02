@@ -20,6 +20,7 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 | docs/describe-change.md | Describe a change in words; Claude sets the settings or says it is not possible. Built; settings only, never new parts. |
 | docs/plinth-addon.md | The first add-on part: a plinth under the base, flush at the front and back. Built. |
 | docs/perch-addon.md | The second add-on part: a perch hooked into a slot under the entrance. Built. |
+| docs/tray-canopy-addons.md | Third and fourth add-ons: a rim round the porch, and a canopy over the entrance. Built. |
 | docs/save-and-share.md | Save and open design files, share links, the design remembered in the browser. Built. |
 | docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Deferred: do not start without asking. |
 

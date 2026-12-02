@@ -2,6 +2,7 @@
 // so it is clamped to the slider's range exactly as if the user had set it.
 import type { DesignSpec } from '../core/types.ts';
 import type { SketchReading } from '../core/sketchReading.ts';
+import { TRAY } from '../core/addOns/tray.ts';
 import { sliderByKey, type SliderKey } from './controls/sliders.ts';
 import { designReducer } from './state.ts';
 
@@ -29,10 +30,22 @@ export function applyReading(spec: DesignSpec, r: SketchReading): Applied {
     set('entrance', 0);
   }
 
-  const keys: SliderKey[] = ['width', 'depthRatio', 'wallRatio', 'pitch', 'entrance', 'entranceHeight', 'porch'];
+  // Add-on parts: the entrance and porch are set by now, so a part that needs them is set or left out with a note.
+  const part = (key: SliderKey, wanted: number, why: string) => {
+    if (wanted <= 0) { set(key, 0); return; }
+    const def = sliderByKey(key);
+    if (def.disabled?.(s)) { notes.push(`${def.label}: seen, but left out, as ${why}.`); return; }
+    set(key, Math.round(wanted));
+  };
+  part('plinth', r.parts.plinthRatio * width, '');
+  part('tray', r.parts.tray ? TRAY_RIM : 0, `it needs a porch of at least ${TRAY.minPorch} mm`);
+  part('perch', r.parts.perchRatio * width, 'there is no entrance hole for it to go under');
+  part('canopy', r.parts.canopyRatio * width, 'there is no entrance hole for it to go over');
+
+  const keys: SliderKey[] = ['width', 'depthRatio', 'wallRatio', 'pitch', 'entrance', 'entranceHeight', 'porch', 'tray', 'perch', 'canopy', 'plinth'];
   const shown = keys
     .map(sliderByKey)
-    .filter((d) => !d.disabled?.(s))
+    .filter((d) => !d.disabled?.(s) && !(ADD_ONS.includes(d.key) && d.get(s) === 0))
     .map((d) => `${d.label}: ${d.show(s)}`);
 
   notes.push(r.widthMm > 0
@@ -44,6 +57,9 @@ export function applyReading(spec: DesignSpec, r: SketchReading): Applied {
   if (!r.hanging) notes.push('It does not seem to hang, but the gabled box always has its hanging loop for now.');
   return { spec: s, set: shown, notes };
 }
+
+const ADD_ONS: SliderKey[] = ['tray', 'perch', 'canopy', 'plinth'];
+const TRAY_RIM = 30;   // a drawing seldom shows the rim height clearly: a typical one
 
 const round = (x: number, d: number) => Math.round(x * 10 ** d) / 10 ** d;
 const clampNote = (got: number, asked: number) => (got === asked ? '' : ` It is outside the width slider's range, so it was set to ${got} mm.`);

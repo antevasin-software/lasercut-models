@@ -6,6 +6,8 @@
 // y front to back (0 at the outer face of the front wall), z up (0 at the top
 // face of the base).
 import { plinthBaseSlots, plinthHooks, plinthMass, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
+import { canopyHooks, canopyMass, canopyPanels, canopySteps, canopyWallSlots } from '../addOns/canopy.ts';
+import { trayBaseSlots, trayHooks, trayMass, trayPanels, traySteps, TRAY } from '../addOns/tray.ts';
 import { perchHook, perchMass, perchPanel, perchSlot, perchSteps } from '../addOns/perch.ts';
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
 import { pyRound } from '../num.ts';
@@ -63,6 +65,8 @@ export interface GabledBoxDims {
   massY: number;       // front-to-back centre of mass, before loopY keeps it inside the walls
   plinthH: number;     // plinth height below the base, 0 for no plinth
   perchL: number;      // perch length out from the front wall, 0 for no perch
+  trayH: number;       // tray rim height on the porch, 0 for no tray
+  canopyD: number;     // canopy depth out from the front wall, 0 for no canopy
 }
 
 export const PANEL = {
@@ -111,11 +115,12 @@ class NotSupported extends Error {
 type GableRoof = Extract<Body['roof'], { kind: 'gable' }>;
 type RoundHole = Extract<Feature, { kind: 'roundHole' }>;
 type HangingLoop = Extract<Feature, { kind: 'hangingLoop' }>;
-type Plinth = Extract<AddOn, { kind: 'plinth' }>;
-type Perch = Extract<AddOn, { kind: 'perch' }>;
+type AddOnOf<K extends AddOn['kind']> = Extract<AddOn, { kind: K }>;
+type AddOns = { [K in AddOn['kind']]?: AddOnOf<K> };
+const BUILT_ADD_ONS: readonly string[] = ['plinth', 'perch', 'tray', 'canopy'];
 
 /** Checks the spec is something 0.1 can build, and picks out its parts. */
-function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop; plinth?: Plinth; perch?: Perch } {
+function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop; addOns: AddOns } {
   if (spec.version !== 1) throw new NotSupported(`design version ${String(spec.version)}`);
   if (spec.joints !== 'hook') throw new NotSupported(`${String(spec.joints)} joints`);
   if (spec.bodies.length !== 1) throw new NotSupported(`${spec.bodies.length} bodies (0.1 builds exactly one)`);
@@ -123,19 +128,14 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
   if (body.attachTo) throw new NotSupported('a body attached to another body');
   if (body.floors.length > 0) throw new NotSupported('internal floors');
   if (body.roof.kind !== 'gable') throw new NotSupported(`a ${body.roof.kind} roof`);
-  let plinth: Plinth | undefined;
-  let perch: Perch | undefined;
+  const addOns: Record<string, AddOn> = {};
   for (const a of spec.addOns) {
-    if (a.kind !== 'plinth' && a.kind !== 'perch') throw new NotSupported(`a ${a.kind}`);
+    if (!BUILT_ADD_ONS.includes(a.kind)) throw new NotSupported(`a ${a.kind}`);
     if (a.body !== body.id) throw new NotSupported(`a ${a.kind} on body "${a.body}"`);
-    if (a.kind === 'plinth') {
-      if (plinth) throw new NotSupported('more than one plinth');
-      plinth = a;
-    } else {
-      if (perch) throw new NotSupported('more than one perch');
-      perch = a;
-    }
+    if (addOns[a.kind]) throw new NotSupported(`more than one ${a.kind}`);
+    addOns[a.kind] = a;
   }
+  const { perch, canopy, tray } = addOns as AddOns;
   let hole: RoundHole | undefined;
   let loop: HangingLoop | undefined;
   for (const f of spec.features) {
@@ -151,12 +151,17 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
   }
   if (!loop) throw new NotSupported('a gabled box without a hanging loop');
   if (perch && !hole) throw new NotSupported('a perch without an entrance hole');
-  return { body, roof: body.roof, hole, loop, plinth, perch };
+  if (canopy && !hole) throw new NotSupported('a canopy without an entrance hole');
+  if (tray && body.base.porch < TRAY.minPorch) {
+    throw new Error(`A tray needs a porch of at least ${TRAY.minPorch} mm; this one is ${body.base.porch} mm. Make the porch longer or take the tray off.`);
+  }
+  return { body, roof: body.roof, hole, loop, addOns: addOns as AddOns };
 }
 
 /** Works out every dimension from the spec. Mirrors params() in the prototype. */
 export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
-  const { body, roof, hole, loop, plinth, perch } = unpack(spec);
+  const { body, roof, hole, loop, addOns } = unpack(spec);
+  const { plinth, perch, tray, canopy } = addOns;
   const W = body.width;
   const t = spec.material.thickness;
   const edge = body.sideInset;
@@ -191,6 +196,8 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
     loopReach: (t / 2) / Math.cos(th),
     plinthH: plinth ? plinth.height : 0,
     perchL: perch ? perch.length : 0,
+    trayH: tray ? tray.rim : 0,
+    canopyD: canopy ? canopy.depth : 0,
   };
   const massY = centreOfMass(d);
   const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
@@ -212,6 +219,8 @@ function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
     [2 * roofL * roofW, (D + p.ohBack - p.ohFront) / 2],
     ...(p.plinthH > 0 ? plinthMass(p) : []),
     ...(p.perchL > 0 ? perchMass(p) : []),
+    ...(p.trayH > 0 ? trayMass(p) : []),
+    ...(p.canopyD > 0 ? canopyMass(p) : []),
   ];
   let num = 0;
   let den = 0;
@@ -250,6 +259,7 @@ function frontBack(p: GabledBoxDims, entrance: boolean): Flat {
   }
   const circles = entrance && p.holeD > 0 ? [{ c: [0.0, p.HW * p.holeFrac] as Pt, r: p.holeD / 2 }] : [];
   if (entrance && p.perchL > 0) holes.push(perchSlot(p));     // perch hook, under the entrance
+  if (entrance && p.canopyD > 0) holes.push(...canopyWallSlots(p));   // canopy brackets, each side of the entrance
   return { outline: gableOutline(p), holes, circles };
 }
 
@@ -286,7 +296,8 @@ function base(p: GabledBoxDims): Flat {
     holes.push(rect(p.xs - cl / 2, c - hw, p.xs + t + cl / 2, c + hw));       // right wall tab
     holes.push(rect(-p.xs - t - cl / 2, c - hw, -p.xs + cl / 2, c + hw));     // left wall tab
   }
-  if (p.plinthH > 0) holes.push(...plinthBaseSlots(p));                       // plinth side hooks
+  if (p.plinthH > 0) holes.push(...plinthBaseSlots(p));
+  if (p.trayH > 0) holes.push(...trayBaseSlots(p));                           // tray, on the porch                       // plinth side hooks
   return { outline: rect(-W / 2 - m, -p.porch, W / 2 + m, D + m), holes, circles: [] };
 }
 
@@ -354,6 +365,8 @@ function panels(p: GabledBoxDims): Panel[] {
       [-eL * c, -p.ohFront, HP - eL * s], [0, 1, 0], [-c, 0, -s], [-s, 0, c], [-s, 0, c]),
     make(PANEL.ridgeBeam, 'spine + loop', ridgeBeam(p), [-t / 2, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 1]),
     ...(p.plinthH > 0 ? plinthPanels(p) : []),
+    ...(p.trayH > 0 ? trayPanels(p) : []),
+    ...(p.canopyD > 0 ? canopyPanels(p) : []),
     ...(p.perchL > 0 ? [perchPanel(p)] : []),
   ];
 }
@@ -378,6 +391,8 @@ function hooks(p: GabledBoxDims): Hook[] {
     add(g, [-v * c, HP - v * s], [-s, c], [c, s], p.ovRoof, PANEL.roofLeft);
   }
   if (p.plinthH > 0) out.push(...plinthHooks(p, PANEL.base));
+  if (p.trayH > 0) out.push(...trayHooks(p, PANEL.base));
+  if (p.canopyD > 0) out.push(...canopyHooks(p, PANEL.front));
   if (p.perchL > 0) out.push(perchHook(p, PANEL.front));
   return out;
 }
@@ -417,6 +432,8 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
       panels: [PANEL.roofLeft], kind: 'insert', direction: [s, 0, -c], distance: depth },
     { label: `Slide the left roof panel ${ovr} mm down the slope to lock it.`,
       panels: [PANEL.roofLeft], kind: 'slide', direction: [-c, 0, -s], distance: ovr },
+    ...(p.canopyD > 0 ? canopySteps(p) : []),
+    ...(p.trayH > 0 ? traySteps(p) : []),
     ...(p.perchL > 0 ? perchSteps(p) : []),
   ];
 }

@@ -12,9 +12,13 @@ applies the draft to the design screen, where the user corrects it with the
 sliders. The sketch never sets the real size: the user enters the width,
 because a drawing has no scale.
 
-With only the gabled box built, the reader fills in the gabled box's settings
-and lists anything in the image the app cannot build yet (a flat roof, a
-second storey, a perch), so the user knows what was left out. When more
+With only the gabled box built, the reader fills in the gabled box's settings,
+including the add-on parts it sees (plinth, perch, canopy, tray: added 2 December
+2026, as `parts` in the reply), and lists anything in the image the app cannot
+build yet (a flat roof, a second storey, a chimney), so the user knows what was
+left out. A part that cannot go on (a perch with no entrance, a tray on a short
+porch) is left out with a note saying why. A reading replaces the whole design,
+so parts it does not see are taken off. When more
 templates exist, the reader chooses between them.
 
 ## How it is built

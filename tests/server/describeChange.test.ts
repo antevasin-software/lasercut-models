@@ -40,7 +40,7 @@ describe('the request Claude gets', () => {
     const text = p.messages[0].content as string;
     for (const d of SLIDERS) expect(text).toContain(`- ${d.key} ("${d.label}")`);
     expect(text).toContain('Template: Gabled box.');
-    expect(text).toContain('no extra parts other than the plinth');
+    expect(text).toContain('no extra parts other than the plinth, perch, canopy and tray');
     expect(text).toContain('<request>\nadd a plinth to the bottom\n</request>');
     expect(p.model).toBe('claude-opus-5-5');
     expect(p.fallbacks).toBe('default');

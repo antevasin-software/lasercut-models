@@ -5,7 +5,7 @@ import { PLINTH, PLINTH_IDS, PLINTH_PANEL } from '../../../src/core/addOns/plint
 import { checkSpec } from '../../../src/core/checks/index.ts';
 import { checkSteps } from '../../../src/core/checks/steps.ts';
 import { deriveGabledBox, generate, PANEL } from '../../../src/core/templates/gabledBox.ts';
-import type { DesignSpec, Model, Panel, Vec3 } from '../../../src/core/types.ts';
+import type { AddOn, DesignSpec, Model, Panel, Vec3 } from '../../../src/core/types.ts';
 import { designReducer, initialSpec } from '../../../src/app/state.ts';
 import type { SliderKey } from '../../../src/app/controls/sliders.ts';
 
@@ -112,8 +112,8 @@ describe('plinth setting', () => {
 
   it('still refuses add-ons that are not built', () => {
     const spec = initialSpec();
-    spec.addOns = [{ kind: 'tray', body: 'main', face: 'front', width: 60, depth: 40, heightRatio: 0.4 }];
-    expect(() => generate(spec)).toThrow('Not supported yet: a tray.');
+    spec.addOns = [{ kind: 'chimney', body: 'main' } as unknown as AddOn];
+    expect(() => generate(spec)).toThrow('Not supported yet: a chimney.');
     const two = withSettings(['plinth', 40]);
     two.addOns.push({ ...two.addOns[0] });
     expect(() => generate(two)).toThrow('Not supported yet: more than one plinth.');

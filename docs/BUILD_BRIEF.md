@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. The second template (docs/mono-box-template.md) is deferred. Step 8, the sketch reader (docs/sketch-reader.md), is built and needs an API key to use, as does "describe a change" (docs/describe-change.md). Built since: two add-on parts, a plinth (docs/plinth-addon.md) and a perch (docs/perch-addon.md), and saving and sharing designs (docs/save-and-share.md).
+Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. The second template (docs/mono-box-template.md) is deferred. Step 8, the sketch reader (docs/sketch-reader.md), is built and needs an API key to use, as does "describe a change" (docs/describe-change.md). Built since: four add-on parts, a plinth (docs/plinth-addon.md), a perch (docs/perch-addon.md), a tray and a canopy (docs/tray-canopy-addons.md), which the sketch reader also reads, and saving and sharing designs (docs/save-and-share.md).
 
 Background reading, in this repository:
 
@@ -112,8 +112,8 @@ export type Feature =
   | { kind: 'hangingLoop'; body: string; width: number; hole: number };
 
 export type AddOn =
-  | { kind: 'canopy'; body: string; face: Face; width: number; depth: number; heightRatio: number }
-  | { kind: 'tray'; body: string; face: Face; width: number; depth: number; heightRatio: number }
+  | { kind: 'canopy'; body: string; depth: number }    // built: docs/tray-canopy-addons.md
+  | { kind: 'tray'; body: string; rim: number }        // built: docs/tray-canopy-addons.md
   | { kind: 'perch'; body: string; length: number }     // built: docs/perch-addon.md
   | { kind: 'plinth'; body: string; height: number };   // built: docs/plinth-addon.md
 
@@ -198,6 +198,8 @@ The roof stops the sides lifting (they sit 0.5 mm under it), and gravity keeps t
 **Plinth (optional add-on, docs/plinth-addon.md).** Four strips under the base. The plinth sides hook up through the base and slide 6 mm towards the back; the plinth front and back go onto hooks at the sides' ends and slide 6 mm down, held by gravity, and then block the sides from sliding back. This happens with the base on its own, before the walls are lowered onto it; the plinth slides sideways with the base.
 
 **Perch (optional add-on, docs/perch-addon.md).** A strip on edge under the entrance hole, hooked through a slot in the front wall with the head pointing down. It goes in from outside 6 mm high and slides 6 mm down, held by gravity. It goes on last, after the roof.
+
+**Tray and canopy (optional add-ons, docs/tray-canopy-addons.md).** The tray is a rim on the porch: its sides hook down through the porch and slide 6 mm towards the house; its front goes onto hooks at the sides' front ends and slides 6 mm down, held by gravity, while plain tabs under it drop into the porch. The canopy is a plate on two brackets beside the entrance: the brackets hook into the front wall and slide 6 mm down, as the perch does, and the plate is laid on over a tab on each. Order after the roof: canopy, tray, perch.
 
 **Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward.
 
