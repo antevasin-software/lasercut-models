@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. The second template (docs/mono-box-template.md) is deferred. Step 8, the sketch reader (docs/sketch-reader.md), is built and needs an API key to use, as does "describe a change" (docs/describe-change.md). Built since: four add-on parts, a plinth (docs/plinth-addon.md), a perch (docs/perch-addon.md), a tray and a canopy (docs/tray-canopy-addons.md), which the sketch reader also reads, and saving and sharing designs (docs/save-and-share.md).
+Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. The second template (docs/mono-box-template.md) is deferred. Step 8, the sketch reader (docs/sketch-reader.md), is built and needs an API key to use, as does "describe a change" (docs/describe-change.md). Built since: four add-on parts, a plinth (docs/plinth-addon.md), a perch (docs/perch-addon.md), a tray and a canopy (docs/tray-canopy-addons.md), which the sketch reader also reads, and saving and sharing designs (docs/save-and-share.md). The loop is placed from the cut parts, allowing for seed in a tray.
 
 Background reading, in this repository:
 
@@ -113,7 +113,7 @@ export type Feature =
 
 export type AddOn =
   | { kind: 'canopy'; body: string; depth: number }    // built: docs/tray-canopy-addons.md
-  | { kind: 'tray'; body: string; rim: number }        // built: docs/tray-canopy-addons.md
+  | { kind: 'tray'; body: string; rim: number; fill?: number }   // built: docs/tray-canopy-addons.md; fill: seed allowed for, 0 to 1
   | { kind: 'perch'; body: string; length: number }     // built: docs/perch-addon.md
   | { kind: 'plinth'; body: string; height: number };   // built: docs/plinth-addon.md
 
@@ -201,7 +201,7 @@ The roof stops the sides lifting (they sit 0.5 mm under it), and gravity keeps t
 
 **Tray and canopy (optional add-ons, docs/tray-canopy-addons.md).** The tray is a rim on the porch: its sides hook down through the porch and slide 6 mm towards the house; its front goes onto hooks at the sides' front ends and slides 6 mm down, held by gravity, while plain tabs under it drop into the porch. The canopy is a plate on two brackets beside the entrance: the brackets hook into the front wall and slide 6 mm down, as the perch does, and the plate is laid on over a tab on each. Order after the roof: canopy, tray, perch.
 
-**Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward. The app works that out from the parts as they will be cut (`src/core/massCentre.ts`): every outline, hook, tab, slot and hole, and every add-on, with no formula to keep up to date per part. As the loop is itself part of the weight, it starts from the prototype's estimate and repeats until the loop stops moving. The prototype's simpler area formulas are kept as `deriveGabledBox(spec, 'prototype')`; they put the loop at most about 0.2 mm from the cut-parts answer, so the default loop is at 62.7 mm, not the prototype's 62.6. Neither counts what goes in the house (nest, bird, food in the tray), or the base bending.
+**Balance.** The loop sits at the front-to-back centre of mass, not the centre of the house, because the porch and front overhang shift the weight forward. The app works that out from the parts as they will be cut (`src/core/massCentre.ts`): every outline, hook, tab, slot and hole, and every add-on, with no formula to keep up to date per part. As the loop is itself part of the weight, it starts from the prototype's estimate and repeats until the loop stops moving. The prototype's simpler area formulas are kept as `deriveGabledBox(spec, 'prototype')`; they put the loop at most about 0.2 mm from the cut-parts answer, so the default loop is at 62.7 mm, not the prototype's 62.6. With a tray, the seed allowed for (the Seed in tray setting, 0 to 100% of the tray filled to the rim, 100% for a new tray) is counted as a weight on the tray floor, and the loop goes where the house tilts by the same angle empty as full, the least it can tilt either way; a check warns past 5° (docs/tray-canopy-addons.md). Nothing counts a nest or a bird, or the base bending.
 
 ## Build steps and what "done" means
 

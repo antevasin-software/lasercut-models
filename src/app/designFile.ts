@@ -109,7 +109,15 @@ export function shareHash(spec: DesignSpec): string {
   const base = settingsOf(defaultSpec());
   const settings: Settings = {};
   for (const d of SLIDERS) if (now[d.key] !== base[d.key]) settings[d.key] = now[d.key];
+  // Turning a part on can give its own settings values other than the default (a new
+  // tray allows for seed, say), so a setting left at the default may not come back.
+  // Open what the link would give and add any setting that differs.
   const file: DesignFile = { format: FORMAT, version: VERSION, template: TEMPLATE, settings };
+  const opened = openDesign(file, spec);
+  if ('spec' in opened) {
+    const back = settingsOf(opened.spec);
+    for (const d of SLIDERS) if (back[d.key] !== now[d.key]) settings[d.key] = now[d.key];
+  }
   return `${HASH_KEY}=${toBase64Url(JSON.stringify(file))}`;
 }
 

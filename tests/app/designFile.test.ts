@@ -89,6 +89,12 @@ describe('share links', () => {
     expect(decoded.settings).toEqual({ width: 200 });
   });
 
+  it('keeps a setting left at the default when turning a part on would change it', () => {
+    const empty = withSettings(['tray', 30], ['trayFill', 0]);   // a new tray allows for it full of seed
+    const opened = ok(openShareHash(`#${shareHash(empty)}`, mine()));
+    expect(settingsOf(opened.spec).trayFill).toBe(0);
+  });
+
   it('no design in the address is not an error; a damaged one is', () => {
     expect(openShareHash('', initialSpec())).toBeNull();
     expect(openShareHash('#other=1', initialSpec())).toBeNull();

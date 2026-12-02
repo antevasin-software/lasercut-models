@@ -142,7 +142,7 @@ describe('applying a reading', () => {
       { kind: 'plinth', body: 'main', height: 30 },
       { kind: 'perch', body: 'main', length: 38 },
       { kind: 'canopy', body: 'main', depth: 45 },
-      { kind: 'tray', body: 'main', rim: 30 },
+      { kind: 'tray', body: 'main', rim: 30, fill: 1 },
     ]));
     expect(set).toEqual(expect.arrayContaining(['Perch: 38 mm', 'Canopy: 45 mm', 'Tray: 30 mm', 'Plinth: 30 mm']));
     // A reading replaces the design: parts it does not see are taken off.

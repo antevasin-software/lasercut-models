@@ -5,13 +5,14 @@
 // Pure data and functions, so the reducer can be tested without React.
 import { CANOPY } from '../../core/addOns/canopy.ts';
 import { PERCH } from '../../core/addOns/perch.ts';
-import { TRAY } from '../../core/addOns/tray.ts';
+import { TRAY, trayCapacity } from '../../core/addOns/tray.ts';
+import { deriveGabledBox } from '../../core/templates/gabledBox.ts';
 import { PLINTH } from '../../core/addOns/plinth.ts';
 import type { AddOn, Body, DesignSpec, Feature } from '../../core/types.ts';
 
 export type SliderKey =
   | 'width' | 'depthRatio' | 'wallRatio' | 'pitch' | 'thickness'
-  | 'entrance' | 'entranceHeight' | 'porch' | 'tray' | 'perch' | 'canopy' | 'plinth'
+  | 'entrance' | 'entranceHeight' | 'porch' | 'tray' | 'trayFill' | 'perch' | 'canopy' | 'plinth'
   | 'sideInset' | 'baseMargin' | 'eaveOverhang' | 'frontOverhang' | 'backOverhang' | 'loopWidth' | 'loopHole';
 
 export interface SliderDef {
@@ -153,11 +154,29 @@ export const SLIDERS: SliderDef[] = [
     about: `Height of a rim round the porch, making it a tray that holds food or nesting material. It lifts off for cleaning. 0 means no tray; otherwise at least ${TRAY.min} mm. Needs a porch of at least ${TRAY.minPorch} mm.`,
     get: (s) => trayOf(s)?.rim ?? 0,
     set: (s, v) => edit(s, (n) => {
+      const fill = trayOf(n)?.fill ?? TRAY.fill;   // keep the seed allowance while the rim changes
       n.addOns = n.addOns.filter((a) => a.kind !== 'tray');
-      if (v > 0) n.addOns.push({ kind: 'tray', body: body(n).id, rim: Math.max(TRAY.min, v) });
+      if (v > 0) n.addOns.push({ kind: 'tray', body: body(n).id, rim: Math.max(TRAY.min, v), fill });
     }),
     show: (s) => { const tr = trayOf(s); return tr ? mm(tr.rim) : 'none'; },
     disabled: (s) => !trayOf(s) && body(s).base.porch < TRAY.minPorch,
+  },
+  {
+    key: 'trayFill', label: 'Seed in tray', unit: '%', min: 0, max: 100, step: 10,
+    about: `How full of seed to allow for, as a share of the tray filled to the rim. Seed on the porch pulls the front down as it fills and lets it back up as it is eaten, so the hanging loop goes where the house tilts the same small amount empty as full. 0 balances it empty. Needs a tray.`,
+    get: (s) => Math.round((trayOf(s)?.fill ?? 0) * 100),
+    set: (s, v) => edit(s, (n) => { const tr = trayOf(n); if (tr) tr.fill = v / 100; }),
+    show: (s) => {
+      const tr = trayOf(s);
+      if (!tr) return '–';
+      const pct = Math.round((tr.fill ?? 0) * 100);
+      try {
+        return `${pct}% (about ${Math.round(trayCapacity(deriveGabledBox(s, 'prototype')) * (tr.fill ?? 0))} g)`;
+      } catch {
+        return `${pct}%`;   // a design that cannot be built: the checks say why
+      }
+    },
+    disabled: (s) => !trayOf(s),
   },
   {
     key: 'perch', label: 'Perch', unit: 'mm', min: 0, max: PERCH.max, step: 1,
