@@ -55,7 +55,7 @@ export function perchPanel(p: PerchDims): Panel {
   return {
     id: PERCH_PANEL, name: 'perch', outline, holes: [], circles: [],
     frame: { origin: [-p.t / 2, 0, 0], a: [0, 1, 0], b: [0, 0, 1], c: [1, 0, 0] },
-    explodeDir: [0, -1, 0],
+    explodeDir: [0, -2, 0],   // out past the front wall, which moves out 1
   };
 }
 

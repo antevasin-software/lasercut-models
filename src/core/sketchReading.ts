@@ -11,6 +11,12 @@ export interface SketchReading {
   pitch: number;                   // roof pitch, degrees from horizontal
   entrance: { present: boolean; diameterRatio: number; heightRatio: number };
   porchRatio: number;              // base extension in front / width, 0 if none
+  parts: {                         // add-on parts, each as a ratio of the width, 0 if there is none
+    plinthRatio: number;           // plinth height under the base / width
+    perchRatio: number;            // perch length out from the front / width
+    canopyRatio: number;           // canopy depth out from the front / width
+    tray: boolean;                 // a rim round the porch
+  };
   hanging: boolean;                // hangs from a loop or ring
   guessed: string[];               // which values could not be seen and are typical values
   notBuilt: string[];              // things in the image the app cannot build yet
@@ -27,7 +33,7 @@ export const SKETCH_READING_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['shape', 'seen', 'width_mm', 'depth_ratio', 'wall_ratio', 'roof_pitch_deg', 'entrance', 'porch_ratio',
-    'hanging', 'guessed', 'not_built', 'confidence'],
+    'parts', 'hanging', 'guessed', 'not_built', 'confidence'],
   properties: {
     shape: { type: 'string', enum: ['gabled_box', 'other'] },
     seen: { type: 'string' },
@@ -46,6 +52,17 @@ export const SKETCH_READING_SCHEMA = {
       },
     },
     porch_ratio: { type: 'number' },
+    parts: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['plinth_ratio', 'perch_ratio', 'canopy_ratio', 'tray'],
+      properties: {
+        plinth_ratio: { type: 'number' },
+        perch_ratio: { type: 'number' },
+        canopy_ratio: { type: 'number' },
+        tray: { type: 'boolean' },
+      },
+    },
     hanging: { type: 'boolean' },
     guessed: { type: 'array', items: { type: 'string', enum: ['width', 'depth', 'wall height', 'roof pitch', 'entrance', 'porch'] } },
     not_built: { type: 'array', items: { type: 'string' } },
@@ -83,6 +100,8 @@ export function parseReading(raw: unknown): SketchReading {
   const e = raw.entrance;
   if (!isObj(e) || typeof e.present !== 'boolean') throw new BadReading('entrance is missing');
   if (typeof raw.seen !== 'string') throw new BadReading('seen is missing');
+  const parts = raw.parts;
+  if (!isObj(parts) || typeof parts.tray !== 'boolean') throw new BadReading('parts is missing');
   if (typeof raw.hanging !== 'boolean') throw new BadReading('hanging is missing');
   return {
     shape: oneOf('shape', ['gabled_box', 'other'] as const),
@@ -93,6 +112,12 @@ export function parseReading(raw: unknown): SketchReading {
     pitch: num('roof_pitch_deg'),
     entrance: { present: e.present, diameterRatio: num('diameter_ratio', e), heightRatio: num('height_ratio', e) },
     porchRatio: num('porch_ratio'),
+    parts: {
+      plinthRatio: num('plinth_ratio', parts),
+      perchRatio: num('perch_ratio', parts),
+      canopyRatio: num('canopy_ratio', parts),
+      tray: parts.tray,
+    },
     hanging: raw.hanging,
     guessed: strings('guessed'),
     notBuilt: strings('not_built'),

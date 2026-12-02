@@ -41,8 +41,8 @@ export type Feature =
   | { kind: 'hangingLoop'; body: string; width: number; hole: number };
 
 export type AddOn =
-  | { kind: 'canopy'; body: string; face: Face; width: number; depth: number; heightRatio: number }
-  | { kind: 'tray'; body: string; face: Face; width: number; depth: number; heightRatio: number }
+  | { kind: 'canopy'; body: string; depth: number }    // over the front entrance; depth out from the wall, mm
+  | { kind: 'tray'; body: string; rim: number }        // a rim on the porch; rim height, mm
   | { kind: 'perch'; body: string; length: number }     // under the front entrance; length out from the wall, mm
   | { kind: 'plinth'; body: string; height: number };   // height below the base, mm
 
@@ -57,7 +57,8 @@ export interface Panel {
   // Where the panel sits when assembled. A point (u, v) on the panel at depth w (0..1
   // through the thickness) is at origin + a*u + b*v + c*thickness*w.
   frame: { origin: Vec3; a: Vec3; b: Vec3; c: Vec3 };
-  explodeDir: Vec3;                   // direction for the pull-apart view
+  explodeDir: Vec3;                   // pull-apart move per mm of the slider: a unit vector for the main
+                                      // parts; longer for add-ons, which move with their part and then out past it
 }
 
 export interface Hook {

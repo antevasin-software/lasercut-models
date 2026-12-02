@@ -1,6 +1,7 @@
 // Every check on a generated gabled box. Each returns Warning[]; empty means it passed.
 import { deriveGabledBox, generate, type GabledBoxDims } from '../templates/gabledBox.ts';
 import type { DesignSpec, Model, Warning } from '../types.ts';
+import { checkAddOnRoom } from './addOnRoom.ts';
 import { checkBalance } from './balance.ts';
 import { checkHooks } from './hooks.ts';
 import { checkOutlines } from './outlines.ts';
@@ -14,6 +15,7 @@ import { checkSteps } from './steps.ts';
 export function runChecks(model: Model, dims: GabledBoxDims): Warning[] {
   const warnings = [
     ...checkPerch(dims),
+    ...checkAddOnRoom(dims),
     ...checkOutlines(model),
     ...checkHooks(model, dims.t),
     ...checkSideTabs(model, dims),

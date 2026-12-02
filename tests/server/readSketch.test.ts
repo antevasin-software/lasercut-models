@@ -13,7 +13,8 @@ const GOOD = {
   shape: 'gabled_box', seen: 'A birdhouse with a pointed roof and a round hole.', width_mm: 0,
   depth_ratio: 1.0, wall_ratio: 1.3, roof_pitch_deg: 45,
   entrance: { present: true, diameter_ratio: 0.2, height_ratio: 0.7 },
-  porch_ratio: 0.3, hanging: true, guessed: ['depth'], not_built: ['tray'], confidence: 'medium',
+  porch_ratio: 0.3, parts: { plinth_ratio: 0, perch_ratio: 0, canopy_ratio: 0, tray: false },
+  hanging: true, guessed: ['depth'], not_built: ['chimney'], confidence: 'medium',
 };
 
 /** A stand-in for Claude that records the request and answers with the given text and stop reason. */
@@ -34,6 +35,9 @@ describe('reading schema', () => {
     expect([...SKETCH_READING_SCHEMA.required].sort()).toEqual(Object.keys(SKETCH_READING_SCHEMA.properties).sort());
     const e = SKETCH_READING_SCHEMA.properties.entrance;
     expect([...e.required].sort()).toEqual(Object.keys(e.properties).sort());
+    const parts = SKETCH_READING_SCHEMA.properties.parts;
+    expect(parts.additionalProperties).toBe(false);
+    expect([...parts.required].sort()).toEqual(Object.keys(parts.properties).sort());
   });
 
   it('parses a good reply and rejects a broken one', () => {
@@ -127,7 +131,38 @@ describe('applying a reading', () => {
   it('removes the entrance when there is none, and says what was left out', () => {
     const { spec, notes } = applyReading(initialSpec(), { ...reading, entrance: { present: false, diameterRatio: 0, heightRatio: 0 }, shape: 'other' });
     expect(spec.features.some((f) => f.kind === 'roundHole')).toBe(false);
-    expect(notes.join(' ')).toContain('Not built yet, so left out: tray.');
+    expect(notes.join(' ')).toContain('Not built yet, so left out: chimney.');
     expect(notes.join(' ')).toContain('does not look like a gabled box');
+  });
+
+  it('adds the parts it sees, and none it does not', () => {
+    const parts = { plinthRatio: 0.2, perchRatio: 0.25, canopyRatio: 0.3, tray: true };
+    const { spec, set } = applyReading(initialSpec(), { ...reading, parts });
+    expect(spec.addOns).toEqual(expect.arrayContaining([
+      { kind: 'plinth', body: 'main', height: 30 },
+      { kind: 'perch', body: 'main', length: 38 },
+      { kind: 'canopy', body: 'main', depth: 45 },
+      { kind: 'tray', body: 'main', rim: 30 },
+    ]));
+    expect(set).toEqual(expect.arrayContaining(['Perch: 38 mm', 'Canopy: 45 mm', 'Tray: 30 mm', 'Plinth: 30 mm']));
+    // A reading replaces the design: parts it does not see are taken off.
+    const plain = applyReading(spec, reading);
+    expect(plain.spec.addOns).toEqual([]);
+    expect(plain.set.some((x) => x.startsWith('Perch'))).toBe(false);
+  });
+
+  it('leaves out a part that cannot go on, and says why', () => {
+    const { spec, notes } = applyReading(initialSpec(), {
+      ...reading,
+      porchRatio: 0.1,
+      entrance: { present: false, diameterRatio: 0, heightRatio: 0 },
+      parts: { plinthRatio: 0, perchRatio: 0.2, canopyRatio: 0.3, tray: true },
+    });
+    expect(spec.addOns).toEqual([]);
+    expect(notes).toEqual(expect.arrayContaining([
+      'Tray: seen, but left out, as it needs a porch of at least 40 mm.',
+      'Perch: seen, but left out, as there is no entrance hole for it to go under.',
+      'Canopy: seen, but left out, as there is no entrance hole for it to go over.',
+    ]));
   });
 });
