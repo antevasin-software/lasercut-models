@@ -29,7 +29,11 @@ export function checkRoofFit(model: Model, d: GabledBoxDims): RoofFitResult {
     const { c: ec } = panel.frame;
     const n: Vec3 = id === PANEL.roofRight ? [-ec[0], -ec[1], -ec[2]] : ec;   // away from the house
     const uMax = Math.max(...poly.map((q) => q[0]));
-    const problems = new Set<string>();
+    // First collision of each kind only, with the parts involved.
+    const problems = new Map<'loop' | 'panel', { what: string; panels: string[] }>();
+    const hit = (kind: 'loop' | 'panel', what: string, panels: string[]) => {
+      if (!problems.has(kind)) problems.set(kind, { what, panels });
+    };
     for (const shift of [0.0, 1.0, 2.0, 3.0, d.ovRoof]) {
       for (const lift of shift < d.ovRoof ? [0.0] : [0.0, 2.0, 5.0, 9.0]) {
         for (let i = 0; i <= Math.trunc(uMax / 2.5); i++) {
@@ -40,16 +44,17 @@ export function checkRoofFit(model: Model, d: GabledBoxDims): RoofFitResult {
             for (const w of [0.0, 0.25, 0.5, 0.75, 1.0]) {
               const Q = asm.world(id, [u, v - shift], w);
               const P: Vec3 = [Q[0] + n[0] * lift, Q[1] + n[1] * lift, Q[2] + n[2] * lift];
-              if (inLoopPlate(P)) problems.add(`hits the hanging loop (slid ${shift} mm, lifted ${lift} mm)`);
-              if (other && inPanel(other, P)) problems.add(`hits the ${asm.panel(other).name} (slid ${shift} mm, lifted ${lift} mm)`);
+              const when = `slid ${shift} mm down the slope, ${lift} mm above its final place`;
+              if (inLoopPlate(P)) hit('loop', `hits the hanging loop (${when})`, [id, PANEL.ridgeBeam]);
+              if (other && inPanel(other, P)) hit('panel', `hits the ${asm.panel(other).name} (${when})`, [id, other]);
               samples++;
             }
           }
         }
       }
     }
-    for (const p of problems) {
-      warnings.push({ severity: 'error', message: `The ${panel.name} ${p} while going on.`, panels: other ? [id, other] : [id, PANEL.ridgeBeam] });
+    for (const { what, panels } of problems.values()) {
+      warnings.push({ severity: 'error', message: `The ${panel.name} ${what} while going on.`, panels });
     }
   }
   return { warnings, samples };

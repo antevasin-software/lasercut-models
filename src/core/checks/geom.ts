@@ -87,4 +87,15 @@ export class Assembly {
   }
 }
 
-export const f1 = (x: number) => x.toFixed(1);
+/** Numbers for messages: one or two decimals, and never "-0.0". */
+export const f1 = (x: number) => (Math.abs(x) < 0.05 ? 0 : x).toFixed(1);
+export const f2 = (x: number) => (Math.abs(x) < 0.005 ? 0 : x).toFixed(2);
+
+/** Closest approach of two closed polylines, 0 if they touch or one is inside the other. */
+export function polyDistance(p: Pt[], q: Pt[]): number {
+  if (p.some((pt) => inside(pt, q)) || q.some((pt) => inside(pt, p))) return 0;
+  let best = Infinity;
+  for (const pt of p) for (const [A, B] of edges(q)) best = Math.min(best, segDist(pt, A, B));
+  for (const pt of q) for (const [A, B] of edges(p)) best = Math.min(best, segDist(pt, A, B));
+  return best;
+}

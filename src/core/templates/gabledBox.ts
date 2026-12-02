@@ -57,7 +57,8 @@ export interface GabledBoxDims {
   ridgeR: number;      // right roof edge, down-slope of the peak
   ridgeL: number;      // left roof edge, past the peak (negative)
   loopReach: number;   // half the loop plate's width, measured along the slope
-  loopY: number;       // loop position front to back: the balance point
+  loopY: number;       // loop position front to back: the balance point, kept inside the walls
+  massY: number;       // front-to-back centre of mass, before loopY keeps it inside the walls
 }
 
 export const PANEL = {
@@ -146,7 +147,7 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
   const rise = W / 2 * Math.tan(th);
   const HP = HW + rise;
   const zs2 = HP - GABLED_BOX.bridge;
-  const d: Omit<GabledBoxDims, 'loopY'> = {
+  const d: Omit<GabledBoxDims, 'loopY' | 'massY'> = {
     W, D, HW, pitch: roof.pitch, t, edge,
     holeD: hole ? hole.diameter : 0,
     holeFrac: hole ? hole.heightRatio : 0,
@@ -170,11 +171,14 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
     ridgeL: -(t / Math.sin(2 * th) + GABLED_BOX.ridgeClear),
     loopReach: (t / 2) / Math.cos(th),
   };
-  return { ...d, loopY: balancePoint(d) };
+  const massY = centreOfMass(d);
+  const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
+  // The loop goes at the centre of mass, so the house hangs level, but no closer to the walls than lo.
+  return { ...d, massY, loopY: pyRound(Math.min(Math.max(massY, lo), D - lo), 1) };
 }
 
-/** Front-to-back centre of mass, so the house hangs level from the loop. */
-function balancePoint(p: Omit<GabledBoxDims, 'loopY'>): number {
+/** Front-to-back centre of mass. Mirrors balance_point() in the prototype, before its clamp. */
+function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
   const { W, D, HW, t } = p;
   const gable = W * HW + 0.5 * W * p.rise;
   const baseD = p.porch + D + p.margin;
@@ -190,9 +194,7 @@ function balancePoint(p: Omit<GabledBoxDims, 'loopY'>): number {
   let den = 0;
   for (const [a, c] of parts) num += a * c;
   for (const [a] of parts) den += a;
-  const y = num / den;
-  const lo = t + p.loopW / 2 + GABLED_BOX.balanceMargin;
-  return pyRound(Math.min(Math.max(y, lo), D - lo), 1);
+  return num / den;
 }
 
 // ---------- panels ----------

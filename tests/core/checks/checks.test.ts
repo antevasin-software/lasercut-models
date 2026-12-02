@@ -8,7 +8,8 @@ import { checkRidgeBeam } from '../../../src/core/checks/ridgeBeam.ts';
 import { checkRoofFit } from '../../../src/core/checks/roofFit.ts';
 import { checkSideTabs } from '../../../src/core/checks/sideTabs.ts';
 import { checkSideWallLift } from '../../../src/core/checks/sideWallLift.ts';
-import { runChecks } from '../../../src/core/checks/index.ts';
+import { checkBalance } from '../../../src/core/checks/balance.ts';
+import { checkSpec, runChecks } from '../../../src/core/checks/index.ts';
 import { deriveGabledBox, generate, PANEL } from '../../../src/core/templates/gabledBox.ts';
 import type { Model } from '../../../src/core/types.ts';
 import { specFor, VALID_SETTINGS } from '../../helpers.ts';
@@ -53,6 +54,10 @@ describe.each(VALID_SETTINGS)('checks pass: %s', (name) => {
 
   it('side walls stop under the roof, too close to lift off their hooks', () => {
     expect(checkSideWallLift(model, d)).toEqual([]);
+  });
+
+  it('hangs level: the loop is over the centre of mass', () => {
+    expect(checkBalance(model, d)).toEqual([]);
   });
 });
 
@@ -116,5 +121,62 @@ describe('checks catch broken designs', () => {
 
   it('side walls able to lift off their hooks', () => {
     expect(checkSideWallLift(model, { ...d, HS: d.HS - 10 })).toHaveLength(1);
+  });
+
+  it('hole too close to a slot (a check the prototype did not have)', () => {
+    const m = clone(model);
+    const hole = m.panels.find((p) => p.id === PANEL.front)!.circles[0];
+    hole.c = [40, 127];     // level with the upper side-wall slot (z 119.65 to 134.05)
+    hole.r = 20;            // edge at x = 60; that slot starts at x = 62.95
+    const w = checkOutlines(m);
+    expect(w).toHaveLength(1);
+    expect(w[0].message).toBe('On the front, the 4.1 × 14.4 mm slot and the 40.0 mm hole are 3.0 mm apart. Minimum is 6 mm.');
+  });
+
+  it('hole over a slot', () => {
+    const m = clone(model);
+    const hole = m.panels.find((p) => p.id === PANEL.front)!.circles[0];
+    hole.c = [64, 41.25];
+    hole.r = 5;
+    expect(checkOutlines(m).map((w) => w.message)).toContain('On the front, the 4.1 × 14.4 mm slot and the 10.0 mm hole overlap.');
+  });
+
+  it('hook messages give the numbers', () => {
+    const m = clone(model);
+    m.hooks[0].neckCentre = [m.hooks[0].neckCentre[0], m.hooks[0].neckCentre[1] + 3];
+    for (const w of checkHooks(m, d.t)) expect(w.message).toMatch(/^Hook from side 1 into front: .*\d\.\d\d mm/);
+  });
+
+  it('house that cannot hang level', () => {
+    const w = checkBalance(model, { ...d, massY: d.loopY + 10 });
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ severity: 'caution', panels: [PANEL.ridgeBeam] });
+    expect(w[0].message).toContain('hang tilted backwards');
+  });
+});
+
+describe('checkSpec', () => {
+  it('passes the default design', () => expect(checkSpec(specFor('default'))).toEqual([]));
+
+  it('reports a spec 0.1 cannot build as one error', () => {
+    const spec = specFor('default');
+    spec.bodies[0].roof = { kind: 'flat', overhang: 10 };
+    expect(checkSpec(spec)).toEqual([{ severity: 'error', message: 'Not supported yet: a flat roof.', panels: [] }]);
+  });
+
+  it('lists errors before cautions', () => {
+    const spec = specFor('thick6');
+    spec.bodies[0].base.porch = 0;
+    const w = checkSpec(spec);
+    expect(w.length).toBeGreaterThan(1);
+    const firstCaution = w.findIndex((x) => x.severity === 'caution');
+    if (firstCaution >= 0) expect(w.slice(firstCaution).every((x) => x.severity === 'caution')).toBe(true);
+  });
+
+  it('flags a steep roof: at 50 degrees the left roof hits the right going on', () => {
+    const spec = specFor('default');
+    if (spec.bodies[0].roof.kind === 'gable') spec.bodies[0].roof.pitch = 50;
+    expect(checkSpec(spec).map((w) => w.message)).toContain(
+      'The roof left hits the roof right (slid 0 mm down the slope, 0 mm above its final place) while going on.');
   });
 });

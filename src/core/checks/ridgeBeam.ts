@@ -2,15 +2,16 @@
 // hole sits clear above the roof.
 import { PANEL, type GabledBoxDims } from '../templates/gabledBox.ts';
 import type { Model, Warning } from '../types.ts';
-import { Assembly, f1 } from './geom.ts';
+import { Assembly, f1, f2 } from './geom.ts';
 
 export function checkRidgeBeam(model: Model, d: GabledBoxDims): Warning[] {
   const asm = new Assembly(model, d.t);
   const out: Warning[] = [];
   const beam = asm.panel(PANEL.ridgeBeam);
   for (const [g, y] of [[PANEL.front, d.t / 2], [PANEL.back, d.D - d.t / 2]] as const) {
-    if (!(asm.slotGap(g, asm.world(PANEL.ridgeBeam, [y, (d.zs1 + d.zs2) / 2])) > 0)) {
-      out.push({ severity: 'error', message: `The ${beam.name} tenon does not pass through its slot in the ${asm.panel(g).name}.`, panels: [PANEL.ridgeBeam, g] });
+    const margin = asm.slotGap(g, asm.world(PANEL.ridgeBeam, [y, (d.zs1 + d.zs2) / 2]));
+    if (!(margin > 0)) {
+      out.push({ severity: 'error', message: `The ridge beam's tenon misses its slot in the ${asm.panel(g).name} by ${f2(-margin)} mm.`, panels: [PANEL.ridgeBeam, g] });
     }
   }
   const loop = beam.circles[0];

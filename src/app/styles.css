@@ -55,7 +55,7 @@ body { overscroll-behavior: none; }
   margin: 0 0 12px;
 }
 
-.error {
+.alert {
   color: var(--error);
   background: #fef3f2;
   border: 1px solid #fecdca;
@@ -101,6 +101,110 @@ body { overscroll-behavior: none; }
   cursor: pointer;
 }
 
+/* ---------- warnings: a count over the model that opens to a list ---------- */
+
+.warnings {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  pointer-events: none;   /* let drags through to the model, except on the badge and list */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-height: calc(100% - 120px);
+}
+
+.badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+.badge:disabled { cursor: default; color: inherit; opacity: 1; }
+
+.badge .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #9aa3ad;
+}
+
+.badge.ok .dot { background: #2e9e5b; }
+.badge.caution .dot { background: #d9a420; }
+.badge.error .dot { background: var(--error); }
+.badge.error { border-color: #f2b8b0; color: var(--error); }
+.badge.checking .dot { animation: pulse 1s ease-in-out infinite; }
+
+@keyframes pulse { 50% { opacity: 0.3; } }
+
+.warning-list {
+  pointer-events: auto;
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  width: min(460px, 100%);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.warning-list.stale { opacity: 0.6; }
+
+.warning-list li {
+  padding: 8px 14px;
+  border-left: 4px solid transparent;
+}
+
+.warning-list li + li { border-top: 1px solid #eef0f2; }
+.warning-list li.sev-error { border-left-color: var(--error); }
+.warning-list li.sev-caution { border-left-color: #d9a420; }
+.warning-list strong { margin-right: 4px; }
+
+/* ---------- export ---------- */
+
+.export { margin-top: 20px; }
+
+.export .primary {
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.export .primary:disabled {
+  background: #c9ced4;
+  cursor: not-allowed;
+}
+
+.export .why {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.export .why.blocked { color: var(--error); }
+
 /* ---------- phone width: model above the controls ---------- */
 
 @media (max-width: 720px) {
@@ -116,6 +220,8 @@ body { overscroll-behavior: none; }
   }
 
   .controls h1 { display: none; }
+
+  .warnings { max-height: 60%; }   /* leave some of the tinted model visible under the list */
 
   .slider input[type="range"] { height: 44px; }
 }

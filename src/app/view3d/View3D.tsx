@@ -1,7 +1,7 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { useMemo } from 'react';
-import type { Model } from '../../core/types.ts';
+import type { Model, Warning } from '../../core/types.ts';
 import { KeepInView } from './KeepInView.tsx';
 import { modelBounds } from './panelGeometry.ts';
 import { PanelMesh } from './PanelMesh.tsx';
@@ -10,6 +10,7 @@ interface Props {
   model: Model;
   thickness: number;
   explode: number;     // pull-apart distance in mm
+  tints: Map<string, Warning['severity']>;   // panels named in warnings
 }
 
 /**
@@ -17,7 +18,7 @@ interface Props {
  * the whole model is turned a quarter turn about x. It is also centred on the
  * origin, which is where the camera orbits.
  */
-export function View3D({ model, thickness, explode }: Props) {
+export function View3D({ model, thickness, explode, tints }: Props) {
   const { centre, radius } = useMemo(() => modelBounds(model), [model]);
   return (
     <Canvas
@@ -33,7 +34,7 @@ export function View3D({ model, thickness, explode }: Props) {
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <group position={[-centre[0], -centre[1], -centre[2]]}>
           {model.panels.map((p) => (
-            <PanelMesh key={p.id} panel={p} thickness={thickness} explode={explode} />
+            <PanelMesh key={p.id} panel={p} thickness={thickness} explode={explode} tint={tints.get(p.id)} />
           ))}
         </group>
       </group>
