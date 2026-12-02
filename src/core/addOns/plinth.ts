@@ -145,13 +145,3 @@ export function plinthSteps(p: PlinthDims): AssemblyStep[] {
       panels: [PLINTH_PANEL.back], kind: 'slide', direction: [0, 0, -1], distance: ov },
   ];
 }
-
-/** Areas and front-to-back centres of the strips, for the balance point. */
-export function plinthMass(p: PlinthDims): [number, number][] {
-  const { t, H, Xb, yF, yB, L } = plinthLayout(p);
-  return [
-    [2 * Xb * (H + t), yF - t / 2],
-    [2 * Xb * (H + t), yB + t / 2],
-    [2 * L * H, (yF + yB) / 2],
-  ];
-}

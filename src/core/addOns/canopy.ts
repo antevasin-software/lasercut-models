@@ -119,9 +119,3 @@ export function canopySteps(p: CanopyDims): AssemblyStep[] {
       panels: [CANOPY_PANEL.plate], kind: 'insert', direction: [0, 0, -1], distance: p.t },
   ];
 }
-
-/** Areas and front-to-back centres, for the balance point. */
-export function canopyMass(p: CanopyDims): [number, number][] {
-  const { d, half, dB } = canopyLayout(p);
-  return [[2 * half * d, -d / 2], [2 * dB * CANOPY.bracketH * 0.6, -dB / 3]];
-}

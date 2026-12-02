@@ -5,11 +5,12 @@
 // Coordinates in assembled space: x across the width (0 on the centre line),
 // y front to back (0 at the outer face of the front wall), z up (0 at the top
 // face of the base).
-import { plinthBaseSlots, plinthHooks, plinthMass, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
-import { canopyHooks, canopyMass, canopyPanels, canopySteps, canopyWallSlots } from '../addOns/canopy.ts';
-import { trayBaseSlots, trayHooks, trayMass, trayPanels, traySteps, TRAY } from '../addOns/tray.ts';
-import { perchHook, perchMass, perchPanel, perchSlot, perchSteps } from '../addOns/perch.ts';
+import { plinthBaseSlots, plinthHooks, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
+import { canopyHooks, canopyPanels, canopySteps, canopyWallSlots } from '../addOns/canopy.ts';
+import { trayBaseSlots, trayHooks, trayPanels, traySteps, TRAY } from '../addOns/tray.ts';
+import { perchHook, perchPanel, perchSlot, perchSteps } from '../addOns/perch.ts';
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
+import { centreOfMass } from '../massCentre.ts';
 import { pyRound } from '../num.ts';
 import type { AddOn, AssemblyStep, Body, DesignSpec, Feature, Hook, Model, Panel, Pt, Vec3 } from '../types.ts';
 import { rect } from '../vec.ts';
@@ -158,8 +159,15 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
   return { body, roof: body.roof, hole, loop, addOns: addOns as AddOns };
 }
 
-/** Works out every dimension from the spec. Mirrors params() in the prototype. */
-export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
+/**
+ * How the balance point is found. 'cut' (the app): from the parts as they will be
+ * cut, every hook, slot and hole included. 'prototype': the prototype's area
+ * formulas, which leave those out; kept so the step 1 comparison still holds.
+ */
+export type Balance = 'cut' | 'prototype';
+
+/** Works out every dimension from the spec. Mirrors params() in the prototype, apart from the balance point. */
+export function deriveGabledBox(spec: DesignSpec, balance: Balance = 'cut'): GabledBoxDims {
   const { body, roof, hole, loop, addOns } = unpack(spec);
   const { plinth, perch, tray, canopy } = addOns;
   const W = body.width;
@@ -199,14 +207,24 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
     trayH: tray ? tray.rim : 0,
     canopyD: canopy ? canopy.depth : 0,
   };
-  const massY = centreOfMass(d);
   const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
   // The loop goes at the centre of mass, so the house hangs level, but no closer to the walls than lo.
-  return { ...d, massY, loopY: pyRound(Math.min(Math.max(massY, lo), D - lo), 1) };
+  const place = (massY: number): GabledBoxDims => ({ ...d, massY, loopY: pyRound(Math.min(Math.max(massY, lo), D - lo), 1) });
+  let p = place(prototypeCentreOfMass(d));
+  if (balance === 'prototype') return p;
+  // The loop is part of the weight, so moving it moves the balance point a little:
+  // start from the prototype's estimate and repeat until the loop stops moving.
+  for (let i = 0; i < 5; i++) {
+    const next = place(centreOfMass(panels(p), t)[1]);
+    if (next.loopY === p.loopY) return next;
+    p = next;
+  }
+  return p;
 }
 
-/** Front-to-back centre of mass. Mirrors balance_point() in the prototype, before its clamp. */
-function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
+/** Front-to-back centre of mass. Mirrors balance_point() in the prototype, before its clamp:
+ * the main parts only, as the prototype has no add-ons. The starting guess for the cut parts. */
+function prototypeCentreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
   const { W, D, HW, t } = p;
   const gable = W * HW + 0.5 * W * p.rise;
   const baseD = p.porch + D + p.margin;
@@ -217,10 +235,6 @@ function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
     [2 * D * p.HS, D / 2],
     [(W + 2 * p.margin) * baseD, (D + p.margin - p.porch) / 2],
     [2 * roofL * roofW, (D + p.ohBack - p.ohFront) / 2],
-    ...(p.plinthH > 0 ? plinthMass(p) : []),
-    ...(p.perchL > 0 ? perchMass(p) : []),
-    ...(p.trayH > 0 ? trayMass(p) : []),
-    ...(p.canopyD > 0 ? canopyMass(p) : []),
   ];
   let num = 0;
   let den = 0;
@@ -439,8 +453,8 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
 }
 
 /** Spec in, model out. 0.1 builds one body with a gable roof; anything else throws. */
-export function generate(spec: DesignSpec): Model {
-  const p = deriveGabledBox(spec);
+export function generate(spec: DesignSpec, balance: Balance = 'cut'): Model {
+  const p = deriveGabledBox(spec, balance);
   return {
     panels: panels(p),
     hooks: hooks(p),

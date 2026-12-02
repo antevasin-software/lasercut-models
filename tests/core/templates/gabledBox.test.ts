@@ -38,7 +38,7 @@ describe('generate', () => {
 
   it('hangs from the loop hole at the balance point', () => {
     expect(model.hangPoint[0]).toBe(0);
-    expect(model.hangPoint[1]).toBe(62.6);
+    expect(model.hangPoint[1]).toBe(62.7);
   });
 
   it('has assembly steps with unit directions, ending with both roof slides', () => {

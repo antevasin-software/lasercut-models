@@ -146,9 +146,3 @@ export function traySteps(p: TrayDims): AssemblyStep[] {
       panels: [TRAY_PANEL.front], kind: 'slide', direction: [0, 0, -1], distance: ov },
   ];
 }
-
-/** Areas and front-to-back centres of the strips, for the balance point. */
-export function trayMass(p: TrayDims): [number, number][] {
-  const { H, Xf, yF, yA, yB, t } = trayLayout(p);
-  return [[2 * Xf * H, yF + t / 2], [2 * (yB - yA) * H, (yA + yB) / 2]];
-}

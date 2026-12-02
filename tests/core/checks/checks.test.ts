@@ -72,7 +72,8 @@ describe('numbers the prototype reports for the default design', () => {
   it('side walls stop 0.5 mm under the roof', () => {
     expect((d.HW + d.edge * Math.tan(d.th) - d.HS).toFixed(1)).toBe('0.5');
   });
-  it('loop sits at the balance point, y = 62.6', () => expect(d.loopY).toBe(62.6));
+  it('loop sits at the balance point, y = 62.6', () => expect(deriveGabledBox(specFor('default'), 'prototype').loopY).toBe(62.6));
+  it('worked out from the cut parts instead, the loop sits 0.1 mm further back', () => expect(d.loopY).toBe(62.7));
 });
 
 describe('thickness 6 mm, where the prototype check fails', () => {
