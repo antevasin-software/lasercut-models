@@ -60,7 +60,7 @@ describe('generate refuses what 0.1 cannot build', () => {
     ['two bodies', (s) => { s.bodies.push({ ...s.bodies[0], id: 'second' }); }],
     ['floors', (s) => { s.bodies[0].floors = [0.5]; }],
     ['a lean-to', (s) => { s.bodies[0].attachTo = { body: 'x', face: 'left', offset: 0 }; }],
-    ['add-ons', (s) => { s.addOns = [{ kind: 'perch', body: 'main', face: 'front', length: 40, heightRatio: 0.4 }]; }],
+    ['add-ons', (s) => { s.addOns = [{ kind: 'tray', body: 'main', face: 'front', width: 60, depth: 40, heightRatio: 0.4 }]; }],
     ['a side entrance', (s) => { s.features[0] = { kind: 'roundHole', body: 'main', face: 'left', diameter: 30, heightRatio: 0.5 }; }],
     ['no hanging loop', (s) => { s.features = s.features.filter((f) => f.kind !== 'hangingLoop'); }],
   ];

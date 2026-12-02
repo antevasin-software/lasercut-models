@@ -6,6 +6,7 @@
 // y front to back (0 at the outer face of the front wall), z up (0 at the top
 // face of the base).
 import { plinthBaseSlots, plinthHooks, plinthMass, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
+import { perchHook, perchMass, perchPanel, perchSlot, perchSteps } from '../addOns/perch.ts';
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
 import { pyRound } from '../num.ts';
 import type { AddOn, AssemblyStep, Body, DesignSpec, Feature, Hook, Model, Panel, Pt, Vec3 } from '../types.ts';
@@ -61,6 +62,7 @@ export interface GabledBoxDims {
   loopY: number;       // loop position front to back: the balance point, kept inside the walls
   massY: number;       // front-to-back centre of mass, before loopY keeps it inside the walls
   plinthH: number;     // plinth height below the base, 0 for no plinth
+  perchL: number;      // perch length out from the front wall, 0 for no perch
 }
 
 export const PANEL = {
@@ -110,9 +112,10 @@ type GableRoof = Extract<Body['roof'], { kind: 'gable' }>;
 type RoundHole = Extract<Feature, { kind: 'roundHole' }>;
 type HangingLoop = Extract<Feature, { kind: 'hangingLoop' }>;
 type Plinth = Extract<AddOn, { kind: 'plinth' }>;
+type Perch = Extract<AddOn, { kind: 'perch' }>;
 
 /** Checks the spec is something 0.1 can build, and picks out its parts. */
-function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop; plinth?: Plinth } {
+function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop; plinth?: Plinth; perch?: Perch } {
   if (spec.version !== 1) throw new NotSupported(`design version ${String(spec.version)}`);
   if (spec.joints !== 'hook') throw new NotSupported(`${String(spec.joints)} joints`);
   if (spec.bodies.length !== 1) throw new NotSupported(`${spec.bodies.length} bodies (0.1 builds exactly one)`);
@@ -121,11 +124,17 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
   if (body.floors.length > 0) throw new NotSupported('internal floors');
   if (body.roof.kind !== 'gable') throw new NotSupported(`a ${body.roof.kind} roof`);
   let plinth: Plinth | undefined;
+  let perch: Perch | undefined;
   for (const a of spec.addOns) {
-    if (a.kind !== 'plinth') throw new NotSupported(`a ${a.kind}`);
-    if (a.body !== body.id) throw new NotSupported(`a plinth on body "${a.body}"`);
-    if (plinth) throw new NotSupported('more than one plinth');
-    plinth = a;
+    if (a.kind !== 'plinth' && a.kind !== 'perch') throw new NotSupported(`a ${a.kind}`);
+    if (a.body !== body.id) throw new NotSupported(`a ${a.kind} on body "${a.body}"`);
+    if (a.kind === 'plinth') {
+      if (plinth) throw new NotSupported('more than one plinth');
+      plinth = a;
+    } else {
+      if (perch) throw new NotSupported('more than one perch');
+      perch = a;
+    }
   }
   let hole: RoundHole | undefined;
   let loop: HangingLoop | undefined;
@@ -141,12 +150,13 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
     }
   }
   if (!loop) throw new NotSupported('a gabled box without a hanging loop');
-  return { body, roof: body.roof, hole, loop, plinth };
+  if (perch && !hole) throw new NotSupported('a perch without an entrance hole');
+  return { body, roof: body.roof, hole, loop, plinth, perch };
 }
 
 /** Works out every dimension from the spec. Mirrors params() in the prototype. */
 export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
-  const { body, roof, hole, loop, plinth } = unpack(spec);
+  const { body, roof, hole, loop, plinth, perch } = unpack(spec);
   const W = body.width;
   const t = spec.material.thickness;
   const edge = body.sideInset;
@@ -180,6 +190,7 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
     ridgeL: -(t / Math.sin(2 * th) + GABLED_BOX.ridgeClear),
     loopReach: (t / 2) / Math.cos(th),
     plinthH: plinth ? plinth.height : 0,
+    perchL: perch ? perch.length : 0,
   };
   const massY = centreOfMass(d);
   const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
@@ -200,6 +211,7 @@ function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
     [(W + 2 * p.margin) * baseD, (D + p.margin - p.porch) / 2],
     [2 * roofL * roofW, (D + p.ohBack - p.ohFront) / 2],
     ...(p.plinthH > 0 ? plinthMass(p) : []),
+    ...(p.perchL > 0 ? perchMass(p) : []),
   ];
   let num = 0;
   let den = 0;
@@ -237,6 +249,7 @@ function frontBack(p: GabledBoxDims, entrance: boolean): Flat {
     holes.push(rect(-p.xs - t - cl / 2, z0, -p.xs + cl / 2, z1));
   }
   const circles = entrance && p.holeD > 0 ? [{ c: [0.0, p.HW * p.holeFrac] as Pt, r: p.holeD / 2 }] : [];
+  if (entrance && p.perchL > 0) holes.push(perchSlot(p));     // perch hook, under the entrance
   return { outline: gableOutline(p), holes, circles };
 }
 
@@ -341,6 +354,7 @@ function panels(p: GabledBoxDims): Panel[] {
       [-eL * c, -p.ohFront, HP - eL * s], [0, 1, 0], [-c, 0, -s], [-s, 0, c], [-s, 0, c]),
     make(PANEL.ridgeBeam, 'spine + loop', ridgeBeam(p), [-t / 2, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 1]),
     ...(p.plinthH > 0 ? plinthPanels(p) : []),
+    ...(p.perchL > 0 ? [perchPanel(p)] : []),
   ];
 }
 
@@ -364,6 +378,7 @@ function hooks(p: GabledBoxDims): Hook[] {
     add(g, [-v * c, HP - v * s], [-s, c], [c, s], p.ovRoof, PANEL.roofLeft);
   }
   if (p.plinthH > 0) out.push(...plinthHooks(p, PANEL.base));
+  if (p.perchL > 0) out.push(perchHook(p, PANEL.front));
   return out;
 }
 
@@ -402,6 +417,7 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
       panels: [PANEL.roofLeft], kind: 'insert', direction: [s, 0, -c], distance: depth },
     { label: `Slide the left roof panel ${ovr} mm down the slope to lock it.`,
       panels: [PANEL.roofLeft], kind: 'slide', direction: [-c, 0, -s], distance: ovr },
+    ...(p.perchL > 0 ? perchSteps(p) : []),
   ];
 }
 

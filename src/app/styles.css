@@ -644,3 +644,29 @@ body { overscroll-behavior: none; }
 .wishes { margin-top: 10px; font-size: 0.88rem; }
 .wishes ul { padding-left: 20px; line-height: 1.4; }
 .more-settings { margin: 6px 0 4px; }
+
+/* ---------- save and share ---------- */
+
+.save-share { margin-top: 12px; }
+.save-share-buttons { display: flex; gap: 8px; }
+.save-share-buttons + .save-share-buttons { margin-top: 8px; }
+.save-share-buttons button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8fa;
+  font: inherit;
+  cursor: pointer;
+}
+.save-share-notice {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8fa;
+}
+.save-share-notice p { margin: 0 0 6px; }
+.save-share-notice ul { margin: 0 0 6px; padding-left: 18px; color: var(--muted); }
+.share-link { width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px; font: inherit; font-size: 0.85em; }
+.save-share-notice .dismiss { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }

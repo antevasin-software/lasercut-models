@@ -72,7 +72,7 @@ The specific choices are pinned in `docs/BUILD_BRIEF.md`. In outline:
 
 ### Saving and sharing
 
-A design is just its spec, a few hundred bytes of JSON. That allows three steps, each optional:
+A design is just its spec, a few hundred bytes of JSON. That allows three steps, each optional (1 and 2 built: docs/save-and-share.md):
 
 1. Download and re-open a design file. No accounts needed.
 2. A share link with the spec encoded in the address, so a design can be sent to someone.
