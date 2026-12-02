@@ -44,6 +44,7 @@ describe('generate', () => {
   it('has assembly steps with unit directions, ending with both roof slides', () => {
     for (const s of model.steps) expect(Math.hypot(...s.direction)).toBeCloseTo(1, 12);
     expect(model.steps.slice(-1)[0]).toMatchObject({ kind: 'slide', panels: [PANEL.roofLeft], distance: 4 });
+    for (const s of model.steps.filter((x) => x.kind === 'place')) expect(s.distance).toBe(0);
   });
 
   it('builds without an entrance hole', () => {

@@ -8,6 +8,7 @@ import { checkRidgeBeam } from './ridgeBeam.ts';
 import { checkRoofFit } from './roofFit.ts';
 import { checkSideTabs } from './sideTabs.ts';
 import { checkSideWallLift } from './sideWallLift.ts';
+import { checkSteps } from './steps.ts';
 
 export function runChecks(model: Model, dims: GabledBoxDims): Warning[] {
   const warnings = [
@@ -17,6 +18,7 @@ export function runChecks(model: Model, dims: GabledBoxDims): Warning[] {
     ...checkRidgeBeam(model, dims),
     ...checkRoofFit(model, dims).warnings,
     ...checkSideWallLift(model, dims),
+    ...checkSteps(model, dims.t),
     ...checkBalance(model, dims),
   ];
   // Errors first, then cautions; otherwise in the order found.

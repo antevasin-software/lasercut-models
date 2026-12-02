@@ -71,7 +71,7 @@ export interface Hook {
 export interface AssemblyStep {
   label: string;                      // plain words, used in the instructions
   panels: string[];                   // parts that move in this step
-  kind: 'insert' | 'slide';
+  kind: 'place' | 'insert' | 'slide';   // place: put in position without moving through anything (distance 0)
   direction: Vec3;                    // unit vector in assembled space
   distance: number;
 }

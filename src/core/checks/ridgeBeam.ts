@@ -11,7 +11,7 @@ export function checkRidgeBeam(model: Model, d: GabledBoxDims): Warning[] {
   for (const [g, y] of [[PANEL.front, d.t / 2], [PANEL.back, d.D - d.t / 2]] as const) {
     const margin = asm.slotGap(g, asm.world(PANEL.ridgeBeam, [y, (d.zs1 + d.zs2) / 2]));
     if (!(margin > 0)) {
-      out.push({ severity: 'error', message: `The ridge beam's tenon misses its slot in the ${asm.panel(g).name} by ${f2(-margin)} mm.`, panels: [PANEL.ridgeBeam, g] });
+      out.push({ severity: 'error', message: `The spine's tenon misses its slot in the ${asm.panel(g).name} by ${f2(-margin)} mm.`, panels: [PANEL.ridgeBeam, g] });
     }
   }
   const loop = beam.circles[0];

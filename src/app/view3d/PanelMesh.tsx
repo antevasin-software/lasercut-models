@@ -1,31 +1,32 @@
 import { Edges } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
-import type { Panel, Warning } from '../../core/types.ts';
+import type { Panel, Vec3 } from '../../core/types.ts';
 import { panelGeometry, panelPlacement } from './panelGeometry.ts';
+import type { Tint } from './poses.ts';
 
 interface Props {
   panel: Panel;
   thickness: number;
-  explode: number;                  // mm to move the panel along its explodeDir
-  tint?: Warning['severity'];       // set when a warning names this panel
+  offset: Vec3;        // mm from the panel's assembled place
+  tint?: Tint;
 }
 
 const COLOURS = {
   wood: { face: '#dcb98c', edge: '#6b5236' },
   error: { face: '#e5806e', edge: '#8a2c1c' },
   caution: { face: '#ecc566', edge: '#7a5a10' },
+  moving: { face: '#86b6e8', edge: '#1f4f85' },
 };
 
-export function PanelMesh({ panel, thickness, explode, tint }: Props) {
+export function PanelMesh({ panel, thickness, offset, tint }: Props) {
   const geometry = useMemo(() => panelGeometry(panel, thickness), [panel, thickness]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const { position, quaternion } = useMemo(() => panelPlacement(panel), [panel]);
-  const [ex, ey, ez] = panel.explodeDir;
   const colour = COLOURS[tint ?? 'wood'];
   return (
     <mesh
       geometry={geometry}
-      position={[position.x + ex * explode, position.y + ey * explode, position.z + ez * explode]}
+      position={[position.x + offset[0], position.y + offset[1], position.z + offset[2]]}
       quaternion={quaternion}
     >
       <meshStandardMaterial color={colour.face} roughness={0.85} />

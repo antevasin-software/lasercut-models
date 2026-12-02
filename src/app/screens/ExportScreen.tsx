@@ -20,9 +20,10 @@ interface Props {
   stroke: number;
   setStroke(mm: number): void;
   onBack(): void;
+  onInstructions(): void;
 }
 
-export function ExportScreen({ spec, dispatch, built, checks, stroke, setStroke, onBack }: Props) {
+export function ExportScreen({ spec, dispatch, built, checks, stroke, setStroke, onBack, onInstructions }: Props) {
   const model = built.current;
   const t = spec.material.thickness;
   const plan = useMemo(() => (model ? planExport(model, spec.sheet, t) : null), [model, spec.sheet, t]);
@@ -75,6 +76,9 @@ export function ExportScreen({ spec, dispatch, built, checks, stroke, setStroke,
         <button type="button" className="primary" disabled={blocked}
           onClick={() => plan && saveFile(`${name}.pdf`, exportPdf(plan.sheets, { strokeWidth: stroke, title: name }), 'application/pdf')}>
           Download PDF ({plan ? plural(plan.sheets.length, 'page') : 'no pages'})
+        </button>
+        <button type="button" className="secondary" disabled={blocked} onClick={onInstructions}>
+          Assembly instructions
         </button>
         <p className="note">One page per sheet, each page the size of the bed, at 1:1. Print or import at 100%, never "fit to page".</p>
       </section>

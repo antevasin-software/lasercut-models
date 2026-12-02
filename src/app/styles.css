@@ -373,3 +373,110 @@ body { overscroll-behavior: none; }
 }
 
 .sheet figcaption button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- view modes and steps ---------- */
+
+.modes {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.modes button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: none;
+  background: var(--panel);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.modes button + button { border-left: 1px solid var(--line); }
+.modes button[aria-pressed="true"] { background: var(--accent); color: white; }
+
+.steps { display: flex; flex-direction: column; gap: 8px; }
+
+.step-text {
+  margin: 0;
+  min-height: 2.8em;     /* steps of one or two lines don't make the view jump */
+  line-height: 1.4;
+  font-size: 0.95rem;
+}
+
+.step-text strong { margin-right: 6px; }
+
+.step-buttons { display: flex; gap: 8px; }
+
+.step-buttons button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8fa;
+  font: inherit;
+  cursor: pointer;
+}
+
+.step-buttons button.next { background: var(--accent); border-color: var(--accent); color: white; font-weight: 600; }
+.step-buttons button:disabled { opacity: 0.45; cursor: default; }
+
+.downloads .secondary {
+  margin-left: 12px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+
+.downloads .secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@media (max-width: 720px) {
+  .downloads .secondary { margin: 10px 0 0; width: 100%; }
+}
+
+/* ---------- instructions ---------- */
+
+.instructions-screen {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+  line-height: 1.5;
+}
+
+.instructions-screen header { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+
+.instructions-screen header button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+
+.instructions-screen article {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+
+.instructions-screen h1 { font-size: 1.35rem; margin: 0 0 12px; }
+.instructions-screen h2 { font-size: 1.1rem; margin: 22px 0 8px; }
+.instructions-screen table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+.instructions-screen th, .instructions-screen td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid #eef0f2; }
+.instructions-screen .step-list li { margin-bottom: 8px; }
+
+@media print {
+  :root { background: white; }
+  .no-print { display: none !important; }
+  .instructions-screen { padding: 0; max-width: none; }
+  .instructions-screen article { border: none; padding: 0; }
+}

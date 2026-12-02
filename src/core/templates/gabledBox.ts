@@ -361,12 +361,16 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
   const ovr = p.ovRoof;
   const walls = [PANEL.front, PANEL.back, PANEL.side1, PANEL.side2, PANEL.ridgeBeam];
   return [
-    { label: `Hold both sides ${ov} mm above their final height. Push the front onto the sides' front hooks.`,
+    { label: `Hold the two sides upright, as far apart as the house is wide, ${ov} mm higher than they will finish.`,
+      panels: [PANEL.side1, PANEL.side2], kind: 'place', direction: [0, 0, -1], distance: 0 },
+    { label: 'Push the front onto the sides\' front hooks.',
       panels: [PANEL.front], kind: 'insert', direction: [0, 1, 0], distance: depth },
-    { label: 'Put the ridge beam\'s front tenon through the slot in the front.',
+    { label: 'Put the front tenon of the spine (the part with the loop) through the slot at the top of the front.',
       panels: [PANEL.ridgeBeam], kind: 'insert', direction: [0, -1, 0], distance: p.t },
-    { label: 'Push the back onto the sides\' back hooks, over the ridge beam\'s back tenon, trapping the beam.',
+    { label: 'Push the back onto the sides\' back hooks, over the spine\'s back tenon, trapping the spine.',
       panels: [PANEL.back], kind: 'insert', direction: [0, -1, 0], distance: depth },
+    { label: 'Lay the base flat, porch to the front.',
+      panels: [PANEL.base], kind: 'place', direction: [0, 0, -1], distance: 0 },
     { label: 'Lower the walls onto the base so the hooks under the front and back pass through it.',
       panels: walls, kind: 'insert', direction: [0, 0, -1], distance: depth },
     { label: `Slide the base ${ov} mm sideways, towards side 2. It now hangs on those hooks.`,

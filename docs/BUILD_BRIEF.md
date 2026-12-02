@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Steps 1 to 4 built (2 December 2026); the app still to be tried on a real phone. Next: enter the real bed size, cut the test piece, then cut one house before building further.
+Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. Next to build: the second template (docs/mono-box-template.md).
 
 Background reading, in this repository:
 
@@ -142,7 +142,7 @@ export interface Hook {
 export interface AssemblyStep {
   label: string;                      // plain words, used in the instructions
   panels: string[];                   // parts that move in this step
-  kind: 'insert' | 'slide';
+  kind: 'place' | 'insert' | 'slide';   // place: put in position, no move (distance 0)
   direction: Vec3;                    // unit vector in assembled space
   distance: number;
 }
