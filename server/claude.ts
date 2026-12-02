@@ -51,7 +51,7 @@ export async function askForText(create: CreateMessage, body: Anthropic.Beta.Mes
 /** API failures, most specific first, as messages a user can act on. */
 export function fromApiError(e: unknown): ClaudeError {
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-    return new ClaudeError('The server\'s Anthropic API key is not valid. Check ANTHROPIC_API_KEY in .env.local.', 503);
+    return new ClaudeError('The server\'s Anthropic API key is not valid. Check ANTHROPIC_API_KEY where the server runs (.env.local on your own machine).', 503);
   }
   if (e instanceof Anthropic.BadRequestError) {
     return new ClaudeError(`Claude could not take this request: ${e.message}`, 400);

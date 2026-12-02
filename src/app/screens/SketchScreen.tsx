@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import type { SketchReading } from '../../core/sketchReading.ts';
 import type { DesignSpec } from '../../core/types.ts';
+import { askServer, NeedsPasscode } from '../claudeApi.ts';
+import { PasscodeAsk } from '../controls/PasscodeAsk.tsx';
 import { prepareImage, type Prepared } from '../prepareImage.ts';
 import { applyReading, type Applied } from '../sketch.ts';
 
@@ -15,7 +17,7 @@ type State =
   | { stage: 'ready'; image: Prepared }
   | { stage: 'reading'; image: Prepared }
   | { stage: 'read'; image: Prepared; reading: SketchReading; applied: Applied }
-  | { stage: 'failed'; image?: Prepared; error: string };
+  | { stage: 'failed'; image?: Prepared; error: string; passcode?: boolean };
 
 export function SketchScreen({ spec, onUse, onBack }: Props) {
   const [state, setState] = useState<State>({ stage: 'choose' });
@@ -35,17 +37,12 @@ export function SketchScreen({ spec, onUse, onBack }: Props) {
     if (!image) return;
     setState({ stage: 'reading', image });
     try {
-      const res = await fetch('/api/read-sketch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mediaType: image.mediaType, data: image.data }),
-      });
-      const json = await res.json().catch(() => ({})) as { reading?: SketchReading; error?: string };
-      if (!res.ok || !json.reading) throw new Error(json.error ?? `The sketch reader did not answer (${res.status}).`);
+      const json = await askServer<{ reading?: SketchReading }>('/api/read-sketch',
+        { mediaType: image.mediaType, data: image.data }, 'Could not reach the sketch reader. Is the server running?');
+      if (!json.reading) throw new Error('The sketch reader did not answer.');
       setState({ stage: 'read', image, reading: json.reading, applied: applyReading(spec, json.reading) });
     } catch (e) {
-      const msg = e instanceof TypeError ? 'Could not reach the sketch reader. Is the dev server running?' : e instanceof Error ? e.message : String(e);
-      setState({ stage: 'failed', image, error: msg });
+      setState({ stage: 'failed', image, error: e instanceof Error ? e.message : String(e), passcode: e instanceof NeedsPasscode });
     }
   };
 
@@ -71,7 +68,9 @@ export function SketchScreen({ spec, onUse, onBack }: Props) {
         )}
       </div>
 
-      {state.stage === 'failed' && <p className="alert" role="alert">{state.error}</p>}
+      {state.stage === 'failed' && (state.passcode
+        ? <PasscodeAsk message={state.error} onSaved={() => void read()} />
+        : <p className="alert" role="alert">{state.error}</p>)}
       {state.stage === 'reading' && <p className="note" aria-live="polite">Claude is reading the image. This takes a few seconds.</p>}
 
       <div className="sketch-body">

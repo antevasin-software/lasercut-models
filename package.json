@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "dev": "vite",
     "dev:lan": "vite --host",
     "build": "tsc -b && vite build",
+    "start": "node server/prod.ts",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
