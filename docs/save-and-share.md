@@ -32,7 +32,10 @@ by the same names, which is also what "describe a change" uses.
 
 A design file lists every setting. A share link lists only those that differ
 from the default design, so it stays short: the same object as compact JSON,
-in base64url, after `#design=` in the address.
+in base64url, after `#design=` in the address. One exception: turning a part
+on can set its own settings to something other than the default (a new tray
+allows for it full of seed), so a link also holds any setting that would not
+come back as it was, such as a tray with no seed allowed for.
 
 Why settings and not the full spec: opening a design then goes through the
 same path as moving the sliders, so it can only ever produce a design the app

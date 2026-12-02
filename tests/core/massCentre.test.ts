@@ -46,7 +46,7 @@ describe('area and centroid of a part', () => {
   it.each([PANEL.ridgeBeam, PANEL.front, PANEL.base, PANEL.side1])('agrees with counting for the %s', (id) => {
     const p = generate(withSettings(['tray', 30], ['canopy', 50], ['plinth', 40])).panels.find((q) => q.id === id)!;
     const exact = panelArea(p);
-    const grid = counted(p, 0.4);
+    const grid = counted(p, id === PANEL.ridgeBeam ? 0.15 : 0.4);   // finer for the small part with the curved loop
     expect(Math.abs(grid.a - exact.a) / exact.a).toBeLessThan(0.002);
     expect(Math.hypot(grid.c[0] - exact.c[0], grid.c[1] - exact.c[1])).toBeLessThan(0.1);
   });
@@ -58,13 +58,13 @@ describe('the loop sits over the centre of mass of the cut parts', () => {
     ['narrow', [['width', 100]]],
     ['wide, 3 mm', [['width', 250], ['thickness', 3]]],
     ['steep, long porch', [['pitch', 50], ['porch', 80]]],
-    ['every add-on', [['tray', 50], ['canopy', 80], ['perch', 80], ['plinth', 40]]],
+    ['every add-on, nothing in the tray', [['tray', 50], ['trayFill', 0], ['canopy', 80], ['perch', 80], ['plinth', 40]]],
   ];
   it.each(cases)('%s', (_name, sets) => {
     const spec = withSettings(...sets);
     const d = deriveGabledBox(spec);
     const m = generate(spec);
-    const [x, y] = centreOfMass(m.panels, d.t);
+    const [x, y] = centreOfMass(m.panels, d.t).at;
     // Nearly symmetric side to side: only the left roof lapping over the right at the ridge moves it.
     expect(Math.abs(x)).toBeLessThan(0.05);
     expect(Math.abs(y - d.massY)).toBeLessThan(0.01);     // massY is for the loop where it ended up

@@ -1,7 +1,15 @@
 // Centre of mass of a model, worked out from the parts as they will be cut: every
 // outline, hook, tab, slot and hole. All parts are cut from the same sheet, so each
-// part's weight is its area; its centre is the middle of its thickness.
+// part's weight is its area; its centre is the middle of its thickness. Loads, such
+// as food in a tray, are added as point weights.
 import type { Panel, Pt, Vec3 } from './types.ts';
+
+/** Grams per cubic millimetre of the sheet: birch plywood, about 680 kg/m³. MDF is
+ * about 750, poplar ply about 450; only matters when a load is added. */
+export const SHEET_DENSITY = 0.00068;
+
+/** A weight that is not a part: grams, at a point in house coordinates. */
+export interface Load { grams: number; at: Vec3 }
 import { area } from './vec.ts';
 
 /** Area and centroid of a closed outline (either winding; the area is returned positive). */
@@ -39,15 +47,19 @@ export function panelArea(p: Panel): { a: number; c: Pt } {
   return { a, c: [u / a, v / a] };
 }
 
-/** Where the model's weight is centred, assembled, in house coordinates. */
-export function centreOfMass(panels: Panel[], thickness: number): Vec3 {
+/** Where the model's weight is centred, assembled, in house coordinates, and its weight in grams. */
+export function centreOfMass(panels: Panel[], thickness: number, loads: Load[] = []): { at: Vec3; grams: number } {
   const sum: Vec3 = [0, 0, 0];
   let total = 0;
+  const add = (g: number, at: Vec3) => {
+    for (let i = 0; i < 3; i++) sum[i] += g * at[i];
+    total += g;
+  };
   for (const p of panels) {
     const { a, c: [u, v] } = panelArea(p);
     const { origin: o, a: ax, b: bx, c: cx } = p.frame;
-    for (let i = 0; i < 3; i++) sum[i] += a * (o[i] + ax[i] * u + bx[i] * v + cx[i] * thickness / 2);
-    total += a;
+    add(a * thickness * SHEET_DENSITY, [0, 1, 2].map((i) => o[i] + ax[i] * u + bx[i] * v + cx[i] * thickness / 2) as Vec3);
   }
-  return [sum[0] / total, sum[1] / total, sum[2] / total];
+  for (const l of loads) if (l.grams > 0) add(l.grams, l.at);
+  return { at: [sum[0] / total, sum[1] / total, sum[2] / total], grams: total };
 }

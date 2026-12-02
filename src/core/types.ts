@@ -42,7 +42,7 @@ export type Feature =
 
 export type AddOn =
   | { kind: 'canopy'; body: string; depth: number }    // over the front entrance; depth out from the wall, mm
-  | { kind: 'tray'; body: string; rim: number }        // a rim on the porch; rim height, mm
+  | { kind: 'tray'; body: string; rim: number; fill?: number }   // a rim on the porch; rim height, mm; how full of seed the loop allows for, 0 to 1 (0 if absent)
   | { kind: 'perch'; body: string; length: number }     // under the front entrance; length out from the wall, mm
   | { kind: 'plinth'; body: string; height: number };   // height below the base, mm
 

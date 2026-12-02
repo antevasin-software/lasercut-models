@@ -3,13 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { CANOPY, CANOPY_IDS, CANOPY_PANEL, canopyLayout } from '../../../src/core/addOns/canopy.ts';
 import { PERCH_PANEL } from '../../../src/core/addOns/perch.ts';
-import { TRAY, TRAY_IDS, TRAY_PANEL } from '../../../src/core/addOns/tray.ts';
+import { TRAY, TRAY_IDS, TRAY_PANEL, trayCapacity, trayLayout } from '../../../src/core/addOns/tray.ts';
+import { MAX_TILT } from '../../../src/core/checks/balance.ts';
+import { centreOfMass } from '../../../src/core/massCentre.ts';
 import { checkSpec } from '../../../src/core/checks/index.ts';
 import { checkSteps } from '../../../src/core/checks/steps.ts';
-import { deriveGabledBox, generate, PANEL } from '../../../src/core/templates/gabledBox.ts';
+import { deriveGabledBox, generate, hangTilt, PANEL } from '../../../src/core/templates/gabledBox.ts';
 import type { DesignSpec, Model, Panel, Vec3 } from '../../../src/core/types.ts';
 import { designReducer, initialSpec } from '../../../src/app/state.ts';
-import type { SliderKey } from '../../../src/app/controls/sliders.ts';
+import { sliderByKey, type SliderKey } from '../../../src/app/controls/sliders.ts';
 
 const withSettings = (...sets: [SliderKey, number][]): DesignSpec =>
   sets.reduce((s, [key, value]) => designReducer(s, { type: 'set', key, value }), initialSpec());
@@ -27,7 +29,7 @@ describe('tray and canopy: every check passes', () => {
     ['lowest tray', [['tray', TRAY.min]]],
     ['highest tray', [['tray', TRAY.max]]],
     ['tray, shortest porch', [['tray', 30], ['porch', TRAY.minPorch]]],
-    ['tray, longest porch', [['tray', 30], ['porch', 120]]],
+    ['tray, longest porch, half full', [['tray', 30], ['porch', 120], ['trayFill', 50]]],
     ['tray, narrow', [['tray', 30], ['width', 100]]],
     ['tray, wide', [['tray', 30], ['width', 250]]],
     ['tray, 3 mm', [['tray', 30], ['thickness', 3]]],
@@ -136,5 +138,40 @@ describe('perch and tray together', () => {
   it('a long, low perch over the tray front is caught', () => {
     const w = checkSpec(withSettings(['tray', 30], ['entranceHeight', 0.4], ['perch', 80]));
     expect(w).toContainEqual(expect.objectContaining({ panels: [PERCH_PANEL, TRAY_PANEL.front] }));
+  });
+});
+
+describe('seed in the tray', () => {
+  const spec = withSettings(['tray', 30]);
+  const d = deriveGabledBox(spec);
+  const m = generate(spec);
+
+  it('a new tray allows for it full of seed, and changing the rim keeps the allowance', () => {
+    expect(sliderByKey('trayFill').get(spec)).toBe(100);
+    expect(sliderByKey('trayFill').get(withSettings(['tray', 30], ['trayFill', 40], ['tray', 45]))).toBe(40);
+    expect(sliderByKey('trayFill').disabled?.(initialSpec())).toBe(true);
+  });
+
+  it('holds its floor area times the rim height of seed', () => {
+    const L = trayLayout(d);
+    expect(trayCapacity(d)).toBeCloseTo(2 * L.Xs * (L.yB - L.yA) * 30 * TRAY.seedDensity, 9);
+    expect(sliderByKey('trayFill').show(spec)).toBe(`100% (about ${Math.round(trayCapacity(d))} g)`);
+  });
+
+  it('brings the loop forward, to where the house tilts the same either way, empty or full', () => {
+    const none = withSettings(['tray', 30], ['trayFill', 0]);
+    const dn = deriveGabledBox(none);
+    expect(Math.abs(dn.loopY - centreOfMass(generate(none).panels, dn.t).at[1])).toBeLessThanOrEqual(0.05 + 1e-9);
+    expect(d.loopY).toBeLessThan(dn.loopY - 2);
+    const [empty, full] = [hangTilt(d, m, 0), hangTilt(d, m, 1)];
+    expect(empty).toBeLessThan(0);
+    expect(full).toBeGreaterThan(0);
+    expect(Math.abs(empty + full)).toBeLessThan(0.1);   // equal and opposite, to the loop's 0.1 mm rounding
+  });
+
+  it(`says when it would tilt more than ${MAX_TILT}°, and what to change`, () => {
+    const w = checkSpec(withSettings(['tray', 30], ['porch', 120])).map((x) => x.message);
+    expect(w).toEqual([expect.stringMatching(/^Hanging from its loop, the house tilts \d+\.\d° backwards with the tray empty and \d+\.\d° forwards with about \d+ g of seed in it\. Allow for less seed/)]);
+    expect(checkSpec(withSettings(['tray', 30], ['porch', 120], ['trayFill', 50]))).toEqual([]);
   });
 });

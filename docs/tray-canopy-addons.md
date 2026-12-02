@@ -30,6 +30,28 @@ together. The front strip runs 6.5 mm past each side, round its hook slots.
    sides' front ends, so the sides cannot slide back. The plinth's pattern,
    the right way up. It lifts off for cleaning.
 
+### Seed in the tray
+
+Seed on the porch pulls the front of a hanging house down, and the weight
+changes as it is eaten. The Seed in tray setting says how much to allow for:
+0 to 100% of the tray filled to the rim, 100% for a new tray. The app shows it
+in grams too, from the tray's floor area and rim height at 0.6 g/cm³ (mixed
+seed; sunflower is about 0.4, millet 0.7), against birch plywood at 0.68 g/cm³.
+
+The seed is counted as one weight at the middle of the tray floor, half as high
+as it is deep. The loop then goes where the house tilts by the same angle empty
+as full, which is the least it can tilt either way. For example, the default
+house with a 30 mm rim tilts about 2° each way on a 40 mm porch, and 5.5° on a
+120 mm one (about 250 g of seed).
+
+Past 5° either way, a caution gives both angles and says what to change: less
+seed, a smaller tray, or a shorter porch. 0% balances the house empty, as
+before. Data model: `fill` on the tray, 0 to 1 (absent means 0).
+
+Not counted: a nest, a bird, wet seed, or other plywood densities. The
+density is one constant (`SHEET_DENSITY`, `src/core/massCentre.ts`), and
+only matters when there is seed to weigh against the house.
+
 ## Canopy
 
 A small flat roof over the entrance, to keep rain off it. Set with the Canopy

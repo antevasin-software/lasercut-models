@@ -7,10 +7,10 @@
 // face of the base).
 import { plinthBaseSlots, plinthHooks, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
 import { canopyHooks, canopyPanels, canopySteps, canopyWallSlots } from '../addOns/canopy.ts';
-import { trayBaseSlots, trayHooks, trayPanels, traySteps, TRAY } from '../addOns/tray.ts';
+import { trayBaseSlots, trayHooks, trayLoad, trayPanels, traySteps, TRAY } from '../addOns/tray.ts';
 import { perchHook, perchPanel, perchSlot, perchSteps } from '../addOns/perch.ts';
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
-import { centreOfMass } from '../massCentre.ts';
+import { centreOfMass, type Load } from '../massCentre.ts';
 import { pyRound } from '../num.ts';
 import type { AddOn, AssemblyStep, Body, DesignSpec, Feature, Hook, Model, Panel, Pt, Vec3 } from '../types.ts';
 import { rect } from '../vec.ts';
@@ -63,10 +63,11 @@ export interface GabledBoxDims {
   ridgeL: number;      // left roof edge, past the peak (negative)
   loopReach: number;   // half the loop plate's width, measured along the slope
   loopY: number;       // loop position front to back: the balance point, kept inside the walls
-  massY: number;       // front-to-back centre of mass, before loopY keeps it inside the walls
+  massY: number;       // front-to-back balance point (the centre of mass, or with seed in a tray where it tilts least), before loopY keeps it inside the walls
   plinthH: number;     // plinth height below the base, 0 for no plinth
   perchL: number;      // perch length out from the front wall, 0 for no perch
   trayH: number;       // tray rim height on the porch, 0 for no tray
+  trayFill: number;    // how full of seed the loop allows for, 0 to 1; 0 balances the house empty
   canopyD: number;     // canopy depth out from the front wall, 0 for no canopy
 }
 
@@ -205,6 +206,7 @@ export function deriveGabledBox(spec: DesignSpec, balance: Balance = 'cut'): Gab
     plinthH: plinth ? plinth.height : 0,
     perchL: perch ? perch.length : 0,
     trayH: tray ? tray.rim : 0,
+    trayFill: tray ? tray.fill ?? 0 : 0,
     canopyD: canopy ? canopy.depth : 0,
   };
   const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
@@ -215,11 +217,39 @@ export function deriveGabledBox(spec: DesignSpec, balance: Balance = 'cut'): Gab
   // The loop is part of the weight, so moving it moves the balance point a little:
   // start from the prototype's estimate and repeat until the loop stops moving.
   for (let i = 0; i < 5; i++) {
-    const next = place(centreOfMass(panels(p), t)[1]);
+    const next = place(balancePoint(p));
     if (next.loopY === p.loopY) return next;
     p = next;
   }
   return p;
+}
+
+/** Weights that are not parts: seed in the tray, `fill` from 0 (empty) to 1 (as full as allowed for). */
+export function loadsAt(p: GabledBoxDims, fill: number): Load[] {
+  return p.trayH > 0 && p.trayFill > 0 ? [trayLoad(p, p.trayFill * fill)] : [];
+}
+
+/**
+ * Where the loop should go front to back. With nothing in a tray, over the centre
+ * of mass. With seed in it the weight moves as it is eaten, so the loop goes where
+ * the house tilts by the same angle empty as full, the least it can tilt either way.
+ */
+function balancePoint(p: GabledBoxDims): number {
+  const ps = panels(p);
+  const empty = centreOfMass(ps, p.t).at;
+  if (loadsAt(p, 1).length === 0) return empty[1];
+  const full = centreOfMass(ps, p.t, loadsAt(p, 1)).at;
+  const Z = p.HP + GABLED_BOX.loopRise;                 // the hanging point
+  // tilt = atan((loopY - y) / (Z - z)): equal and opposite for empty and full
+  const [he, hf] = [Z - empty[2], Z - full[2]];
+  return (empty[1] * hf + full[1] * he) / (he + hf);
+}
+
+/** How far the house tilts hanging from its loop, in degrees, `fill` as for loadsAt.
+ * Positive is forwards (the front lower). */
+export function hangTilt(p: GabledBoxDims, model: Model, fill: number): number {
+  const [, y, z] = centreOfMass(model.panels, p.t, loadsAt(p, fill)).at;
+  return Math.atan2(model.hangPoint[1] - y, model.hangPoint[2] - z) * 180 / Math.PI;
 }
 
 /** Front-to-back centre of mass. Mirrors balance_point() in the prototype, before its clamp:

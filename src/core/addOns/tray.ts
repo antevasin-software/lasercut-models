@@ -17,6 +17,7 @@
 // outer face), z up (0 at the top face of the base). The porch is y = -porch to 0.
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
 import type { GabledBoxDims } from '../templates/gabledBox.ts';
+import type { Load } from '../massCentre.ts';
 import type { AssemblyStep, Hook, Panel, Pt, Vec3 } from '../types.ts';
 import { rect } from '../vec.ts';
 import { PLINTH } from './plinth.ts';
@@ -30,6 +31,8 @@ export const TRAY = {
   wallGap: 0.5,       // side strips stop this short of the front wall
   tab: 20,            // width of the plain tabs under the front strip
   wood: 6.0,          // wood kept round the slots in the front strip
+  fill: 1,            // how full of seed the loop allows for when a tray is added: full
+  seedDensity: 0.0006, // g/mm³ of loose bird seed: mixed seed about 600 kg/m³ (sunflower 400, millet 700)
 } as const;
 
 export const TRAY_PANEL = {
@@ -145,4 +148,16 @@ export function traySteps(p: TrayDims): AssemblyStep[] {
     { label: `Slide the tray front ${ov} mm down to lock it. The tabs underneath drop into the porch.`,
       panels: [TRAY_PANEL.front], kind: 'slide', direction: [0, 0, -1], distance: ov },
   ];
+}
+
+/** Grams of seed the tray holds filled to the rim. */
+export function trayCapacity(p: TrayDims): number {
+  const { H, Xs, yA, yB } = trayLayout(p);
+  return 2 * Xs * (yB - yA) * H * TRAY.seedDensity;
+}
+
+/** Seed in the tray, `fill` from 0 (none) to 1 (to the rim), as one weight at its centre. */
+export function trayLoad(p: TrayDims, fill: number): Load {
+  const { H, yA, yB } = trayLayout(p);
+  return { grams: trayCapacity(p) * fill, at: [0, (yA + yB) / 2, H * fill / 2] };
 }
