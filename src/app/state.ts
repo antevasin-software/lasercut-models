@@ -1,0 +1,24 @@
+// Reducer for the design spec. The spec is the whole design; the model is
+// regenerated from it on every change.
+import { defaultSpec } from '../core/templates/gabledBox.ts';
+import type { DesignSpec } from '../core/types.ts';
+import { sliderByKey, type SliderKey } from './controls/sliders.ts';
+
+export type DesignAction =
+  | { type: 'set'; key: SliderKey; value: number }
+  | { type: 'reset' };
+
+export function designReducer(spec: DesignSpec, action: DesignAction): DesignSpec {
+  switch (action.type) {
+    case 'set': {
+      const def = sliderByKey(action.key);
+      if (def.disabled?.(spec)) return spec;
+      const value = Math.min(def.max, Math.max(def.min, action.value));
+      return def.get(spec) === value ? spec : def.set(spec, value);
+    }
+    case 'reset':
+      return defaultSpec();
+  }
+}
+
+export const initialSpec = defaultSpec;

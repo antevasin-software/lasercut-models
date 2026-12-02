@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Step 1 built (2 December 2026); step 2 not started.
+Status: approved. Steps 1 and 2 built (2 December 2026); step 2 still to be tried on a real phone. Step 3 not started.
 
 Background reading, in this repository:
 

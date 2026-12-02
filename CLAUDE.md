@@ -18,7 +18,8 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 
 ## Running things
 
-- Dev server: `npm run dev` on port 5180.
+- Dev server: `npm run dev` on port 5180. `npm run dev:lan` also serves it to
+  other devices on the network, for trying it on a phone.
 - Type check: `npm run typecheck`. Tests: `npm test`.
 - tests/fixtures/*.svg are the prototype's output for the step 1 comparison
   settings. Regenerate with `sh scripts/make-fixtures.sh` (needs Docker).
