@@ -4,6 +4,7 @@ import { GABLED_BOX_INFO } from '../../core/templates/info.ts';
 import { DescribeChange } from '../controls/DescribeChange.tsx';
 import { DesignControls } from '../controls/DesignControls.tsx';
 import { ExportButton } from '../controls/ExportButton.tsx';
+import { SaveShare, type Notice } from '../controls/SaveShare.tsx';
 import { Slider } from '../controls/Slider.tsx';
 import { TemplateCard } from '../controls/TemplateCard.tsx';
 import type { DesignAction } from '../state.ts';
@@ -31,9 +32,11 @@ interface Props {
   checks: Checks;
   onExport(): void;
   onSketch(): void;
+  notice: Notice | null;
+  setNotice(n: Notice | null): void;
 }
 
-export function DesignScreen({ spec, dispatch, built, checks, onExport, onSketch }: Props) {
+export function DesignScreen({ spec, dispatch, built, checks, onExport, onSketch, notice, setNotice }: Props) {
   const [mode, setMode] = useState<Mode>('assembled');
   const [explode, setExplode] = useState(40);
   const [listOpen, setListOpen] = useState(false);
@@ -90,6 +93,7 @@ export function DesignScreen({ spec, dispatch, built, checks, onExport, onSketch
         {built.error && <p className="alert" role="alert">{built.error}</p>}
         <DescribeChange spec={spec} dispatch={dispatch} />
         <DesignControls spec={spec} dispatch={dispatch} />
+        <SaveShare spec={spec} dispatch={dispatch} notice={notice} setNotice={setNotice} />
         <ExportButton model={built.current} checks={checks} onExport={onExport} />
       </section>
     </div>

@@ -13,7 +13,7 @@ const GOOD = {
   shape: 'gabled_box', seen: 'A birdhouse with a pointed roof and a round hole.', width_mm: 0,
   depth_ratio: 1.0, wall_ratio: 1.3, roof_pitch_deg: 45,
   entrance: { present: true, diameter_ratio: 0.2, height_ratio: 0.7 },
-  porch_ratio: 0.3, hanging: true, guessed: ['depth'], not_built: ['perch'], confidence: 'medium',
+  porch_ratio: 0.3, hanging: true, guessed: ['depth'], not_built: ['tray'], confidence: 'medium',
 };
 
 /** A stand-in for Claude that records the request and answers with the given text and stop reason. */
@@ -121,13 +121,13 @@ describe('applying a reading', () => {
     const wild = applyReading(initialSpec(), { ...reading, pitch: 80, depthRatio: 5, wallRatio: 0.1, porchRatio: -1 });
     const b = wild.spec.bodies[0];
     expect(b.roof).toMatchObject({ pitch: 55 });
-    expect([b.depthRatio, b.wallRatio, b.base.porch]).toEqual([1.3, 0.7, 0]);
+    expect([b.depthRatio, b.wallRatio, b.base.porch]).toEqual([1.3, 0.7, 7]);   // the porch slider starts at 7 mm
   });
 
   it('removes the entrance when there is none, and says what was left out', () => {
     const { spec, notes } = applyReading(initialSpec(), { ...reading, entrance: { present: false, diameterRatio: 0, heightRatio: 0 }, shape: 'other' });
     expect(spec.features.some((f) => f.kind === 'roundHole')).toBe(false);
-    expect(notes.join(' ')).toContain('Not built yet, so left out: perch.');
+    expect(notes.join(' ')).toContain('Not built yet, so left out: tray.');
     expect(notes.join(' ')).toContain('does not look like a gabled box');
   });
 });

@@ -43,7 +43,7 @@ export type Feature =
 export type AddOn =
   | { kind: 'canopy'; body: string; face: Face; width: number; depth: number; heightRatio: number }
   | { kind: 'tray'; body: string; face: Face; width: number; depth: number; heightRatio: number }
-  | { kind: 'perch'; body: string; face: Face; length: number; heightRatio: number }
+  | { kind: 'perch'; body: string; length: number }     // under the front entrance; length out from the wall, mm
   | { kind: 'plinth'; body: string; height: number };   // height below the base, mm
 
 // ---------- what the generator produces ----------

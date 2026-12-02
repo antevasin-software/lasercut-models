@@ -4,6 +4,7 @@ import type { DesignSpec, Model, Warning } from '../types.ts';
 import { checkBalance } from './balance.ts';
 import { checkHooks } from './hooks.ts';
 import { checkOutlines } from './outlines.ts';
+import { checkPerch } from './perch.ts';
 import { checkRidgeBeam } from './ridgeBeam.ts';
 import { checkRoofFit } from './roofFit.ts';
 import { checkSideTabs } from './sideTabs.ts';
@@ -12,6 +13,7 @@ import { checkSteps } from './steps.ts';
 
 export function runChecks(model: Model, dims: GabledBoxDims): Warning[] {
   const warnings = [
+    ...checkPerch(dims),
     ...checkOutlines(model),
     ...checkHooks(model, dims.t),
     ...checkSideTabs(model, dims),

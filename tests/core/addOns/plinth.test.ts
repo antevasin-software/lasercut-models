@@ -112,8 +112,8 @@ describe('plinth setting', () => {
 
   it('still refuses add-ons that are not built', () => {
     const spec = initialSpec();
-    spec.addOns = [{ kind: 'perch', body: 'main', face: 'front', length: 40, heightRatio: 0.4 }];
-    expect(() => generate(spec)).toThrow('Not supported yet: a perch.');
+    spec.addOns = [{ kind: 'tray', body: 'main', face: 'front', width: 60, depth: 40, heightRatio: 0.4 }];
+    expect(() => generate(spec)).toThrow('Not supported yet: a tray.');
     const two = withSettings(['plinth', 40]);
     two.addOns.push({ ...two.addOns[0] });
     expect(() => generate(two)).toThrow('Not supported yet: more than one plinth.');

@@ -3,12 +3,13 @@
 // the rest are under "More settings". Claude's "describe a change" works through
 // this same list, so it can change nothing the user could not change by hand.
 // Pure data and functions, so the reducer can be tested without React.
+import { PERCH } from '../../core/addOns/perch.ts';
 import { PLINTH } from '../../core/addOns/plinth.ts';
 import type { AddOn, Body, DesignSpec, Feature } from '../../core/types.ts';
 
 export type SliderKey =
   | 'width' | 'depthRatio' | 'wallRatio' | 'pitch' | 'thickness'
-  | 'entrance' | 'entranceHeight' | 'porch' | 'plinth'
+  | 'entrance' | 'entranceHeight' | 'porch' | 'perch' | 'plinth'
   | 'sideInset' | 'baseMargin' | 'eaveOverhang' | 'frontOverhang' | 'backOverhang' | 'loopWidth' | 'loopHole';
 
 export interface SliderDef {
@@ -33,6 +34,7 @@ type RoundHole = Extract<Feature, { kind: 'roundHole' }>;
 type Loop = Extract<Feature, { kind: 'hangingLoop' }>;
 type Gable = Extract<Body['roof'], { kind: 'gable' }>;
 type Plinth = Extract<AddOn, { kind: 'plinth' }>;
+type Perch = Extract<AddOn, { kind: 'perch' }>;
 
 const body = (spec: DesignSpec): Body => spec.bodies[0];
 const hole = (spec: DesignSpec): RoundHole | undefined =>
@@ -41,6 +43,8 @@ const loop = (spec: DesignSpec): Loop | undefined =>
   spec.features.find((f): f is Loop => f.kind === 'hangingLoop');
 const plinthOf = (spec: DesignSpec): Plinth | undefined =>
   spec.addOns.find((a): a is Plinth => a.kind === 'plinth');
+const perchOf = (spec: DesignSpec): Perch | undefined =>
+  spec.addOns.find((a): a is Perch => a.kind === 'perch');
 const gable = (spec: DesignSpec): Gable | undefined => {
   const r = body(spec).roof;
   return r.kind === 'gable' ? r : undefined;
@@ -112,7 +116,10 @@ export const SLIDERS: SliderDef[] = [
     get: (s) => hole(s)?.diameter ?? 0,
     set: (s, v) => edit(s, (n) => {
       const h = hole(n);
-      if (v <= 0) n.features = n.features.filter((f) => f.kind !== 'roundHole');
+      if (v <= 0) {
+        n.features = n.features.filter((f) => f.kind !== 'roundHole');
+        n.addOns = n.addOns.filter((a) => a.kind !== 'perch');   // the perch goes under the entrance
+      }
       else if (h) h.diameter = v;
       else n.features.unshift({ kind: 'roundHole', body: body(n).id, face: 'front', diameter: v, heightRatio: 0.65 });
     }),
@@ -127,11 +134,22 @@ export const SLIDERS: SliderDef[] = [
     disabled: (s) => !hole(s),
   },
   {
-    key: 'porch', label: 'Porch', unit: 'mm', min: 0, max: 120, step: 1,
+    key: 'porch', label: 'Porch', unit: 'mm', min: 7, max: 120, step: 1,   // below 7 the front wall's hook slots run off the base
     about: 'How far the base sticks out in front of the front wall, as a landing.',
     get: (s) => body(s).base.porch,
     set: (s, v) => edit(s, (n) => { body(n).base.porch = v; }),
     show: (s) => mm(body(s).base.porch),
+  },
+  {
+    key: 'perch', label: 'Perch', unit: 'mm', min: 0, max: PERCH.max, step: 1,
+    about: `How far a perch sticks out of the front wall, just under the entrance hole. It is a strip on edge that hooks into a slot and drops to lock. 0 means no perch; otherwise at least ${PERCH.min} mm. Needs an entrance hole.`,
+    get: (s) => perchOf(s)?.length ?? 0,
+    set: (s, v) => edit(s, (n) => {
+      n.addOns = n.addOns.filter((a) => a.kind !== 'perch');
+      if (v > 0) n.addOns.push({ kind: 'perch', body: body(n).id, length: Math.max(PERCH.min, v) });
+    }),
+    show: (s) => { const pe = perchOf(s); return pe ? mm(pe.length) : 'none'; },
+    disabled: (s) => !hole(s),
   },
   {
     key: 'plinth', label: 'Plinth', unit: 'mm', min: 0, max: PLINTH.max, step: 1,
