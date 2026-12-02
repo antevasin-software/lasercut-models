@@ -6,6 +6,7 @@ import { sliderByKey, type SliderKey } from './controls/sliders.ts';
 
 export type DesignAction =
   | { type: 'set'; key: SliderKey; value: number }
+  | { type: 'bed'; width?: number; height?: number }
   | { type: 'reset' };
 
 export function designReducer(spec: DesignSpec, action: DesignAction): DesignSpec {
@@ -16,8 +17,15 @@ export function designReducer(spec: DesignSpec, action: DesignAction): DesignSpe
       const value = Math.min(def.max, Math.max(def.min, action.value));
       return def.get(spec) === value ? spec : def.set(spec, value);
     }
+    case 'bed': {
+      const width = action.width ?? spec.sheet.width;
+      const height = action.height ?? spec.sheet.height;
+      if (width === spec.sheet.width && height === spec.sheet.height) return spec;
+      return { ...spec, sheet: { ...spec.sheet, width, height } };
+    }
     case 'reset':
-      return defaultSpec();
+      // The bed belongs to the laser, not the design: keep it.
+      return { ...defaultSpec(), sheet: spec.sheet };
   }
 }
 

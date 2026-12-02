@@ -24,6 +24,23 @@ describe('design reducer', () => {
     expect(back.features).toContainEqual(expect.objectContaining({ kind: 'roundHole', diameter: 40 }));
   });
 
+  it('sets the bed size, and keeps it through a reset', () => {
+    const s = designReducer(initialSpec(), { type: 'bed', width: 500, height: 300 });
+    expect(s.sheet).toEqual({ width: 500, height: 300, gap: 5 });
+    const changed = designReducer(s, { type: 'set', key: 'width', value: 200 });
+    const reset = designReducer(changed, { type: 'reset' });
+    expect(reset.bodies[0].width).toBe(150);
+    expect(reset.sheet).toEqual({ width: 500, height: 300, gap: 5 });
+  });
+
+  it('a bed change leaves the design objects alone, so the model and checks need not rerun', () => {
+    const before = initialSpec();
+    const after = designReducer(before, { type: 'bed', width: 500 });
+    expect(after.bodies).toBe(before.bodies);
+    expect(after.features).toBe(before.features);
+    expect(after.material).toBe(before.material);
+  });
+
   it('resets to the default design', () => {
     const s = designReducer(designReducer(initialSpec(), { type: 'set', key: 'width', value: 200 }), { type: 'reset' });
     expect(s).toEqual(initialSpec());

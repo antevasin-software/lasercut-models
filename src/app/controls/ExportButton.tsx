@@ -1,42 +1,30 @@
-import { exportSvg } from '../../core/export/svg.ts';
-import type { DesignSpec, Model } from '../../core/types.ts';
+import type { Model } from '../../core/types.ts';
 import type { Checks } from '../warnings/useChecks.ts';
 import { cautionsIn, errorsIn, plural } from '../warnings/useChecks.ts';
 
-interface Props {
-  spec: DesignSpec;
-  model: Model | null;
-  checks: Checks;
+/** Why the design cannot be exported yet, or null if it can. */
+export function exportBlocked(model: Model | null, checks: Checks): string | null {
+  const errors = errorsIn(checks.warnings).length;
+  if (!model) return 'There is no design to export.';
+  if (!checks.current) return 'Checking the design…';
+  if (errors > 0) return `Fix ${plural(errors, 'problem')} before exporting. The list is over the model.`;
+  return null;
 }
 
-/**
- * Downloads the cut file. Blocked while any error stands, or while the checks
- * have not caught up with the latest change. For now this is the prototype's
- * single-area SVG; build step 4 replaces it with sheets sized to the laser bed.
- */
-export function ExportButton({ spec, model, checks }: Props) {
-  const errors = errorsIn(checks.warnings).length;
+interface Props {
+  model: Model | null;
+  checks: Checks;
+  onExport(): void;
+}
+
+/** Opens the export screen. Blocked while any error stands, or while the checks are behind. */
+export function ExportButton({ model, checks, onExport }: Props) {
+  const blocked = exportBlocked(model, checks);
   const cautions = cautionsIn(checks.warnings).length;
-  let blocked: string | null = null;
-  if (!model) blocked = 'There is no design to export.';
-  else if (!checks.current) blocked = 'Checking the design…';
-  else if (errors > 0) blocked = `Fix ${plural(errors, 'problem')} before exporting. The list is over the model.`;
-
-  const download = () => {
-    if (!model || blocked) return;
-    const blob = new Blob([exportSvg(model, spec.sheet)], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `gabled-box-${spec.bodies[0].width}mm.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="export">
-      <button type="button" className="primary" disabled={blocked !== null} onClick={download} aria-describedby="export-why">
-        Download cut file (SVG)
+      <button type="button" className="primary" disabled={blocked !== null} onClick={onExport} aria-describedby="export-why">
+        Export cut files…
       </button>
       <p id="export-why" className={blocked ? 'why blocked' : 'why'}>
         {blocked ?? (cautions > 0 ? `Read the ${plural(cautions, 'caution')} before cutting.` : 'All checks passed.')}

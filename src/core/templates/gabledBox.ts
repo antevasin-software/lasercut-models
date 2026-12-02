@@ -93,7 +93,7 @@ export function defaultSpec(): DesignSpec {
       { kind: 'hangingLoop', body: 'main', width: 30.0, hole: 14.0 },
     ],
     addOns: [],
-    sheet: { width: 600.0, height: 600.0, gap: 5.0 },
+    sheet: { width: 600.0, height: 400.0, gap: 5.0 },   // a placeholder bed until the real one is known
   };
 }
 

@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Steps 1 to 3 built (2 December 2026); steps 2 and 3 still to be tried on a real phone. Step 4 not started.
+Status: approved. Steps 1 to 4 built (2 December 2026); the app still to be tried on a real phone. Next: enter the real bed size, cut the test piece, then cut one house before building further.
 
 Background reading, in this repository:
 
