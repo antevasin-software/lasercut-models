@@ -16,6 +16,8 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 | docs/photo-to-lasercut-plan.md | Background: pipeline, joint findings, templates. |
 | docs/photo-to-lasercut-browser-app.md | Background: screens, 3D view modes, build order. |
 | docs/assembly-steps.md | Build step 6: steps check, steps view, instructions page. Built. |
+| docs/sketch-reader.md | Build step 8: read a sketch or photo with Claude into a draft design. Built; needs an API key to use. |
+| docs/describe-change.md | Describe a change in words; Claude sets the settings or says it is not possible. Built; settings only, never new parts. |
 | docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Deferred: do not start without asking. |
 
 ## Running things
@@ -23,6 +25,9 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 - Dev server: `npm run dev` on port 5180. `npm run dev:lan` also serves it to
   other devices on the network, for trying it on a phone.
 - Type check: `npm run typecheck`. Tests: `npm test`.
+- The sketch reader and "describe a change" need `ANTHROPIC_API_KEY` in `.env.local` (see `.env.example`);
+  restart the dev server after adding it. The key stays on the server. Tests
+  use a stand-in for Claude; a real call costs money, so ask before making one.
 - tests/fixtures/*.svg are the prototype's output for the step 1 comparison
   settings. Regenerate with `sh scripts/make-fixtures.sh` (needs Docker).
 - Python is not installed on the desktop; run the prototype in Docker, e.g.

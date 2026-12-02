@@ -480,3 +480,167 @@ body { overscroll-behavior: none; }
   .instructions-screen { padding: 0; max-width: none; }
   .instructions-screen article { border: none; padding: 0; }
 }
+
+/* ---------- sketch reader ---------- */
+
+.from-sketch {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+  background: #fbf5ef;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sketch-screen {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 16px 20px 48px;
+}
+
+.sketch-screen header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+.sketch-screen h1 { font-size: 1.3rem; margin: 0; }
+.sketch-screen h2 { font-size: 1rem; margin: 16px 0 6px; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pick { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+
+.file-button,
+.sketch-screen .primary,
+.reading-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.file-button { border: 1px solid var(--line); background: var(--panel); }
+.file-button:focus-within, .visually-hidden:focus + * { outline: 2px solid var(--accent); }
+
+.sketch-screen .primary { border: none; background: var(--accent); color: white; font-weight: 600; }
+.sketch-screen .primary:disabled { background: #c9ced4; cursor: wait; }
+
+.sketch-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sketch-preview {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+
+.reading {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  line-height: 1.45;
+}
+
+.reading .seen { margin: 0 0 4px; font-size: 1.02rem; }
+.reading ul { margin: 0; padding-left: 20px; }
+.reading-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.reading-actions button:not(.primary) { border: 1px solid var(--line); background: var(--panel); }
+
+@media (max-width: 720px) {
+  .sketch-body { grid-template-columns: 1fr; }
+  .pick > * { flex: 1; }
+}
+
+/* ---------- template and describe a change ---------- */
+
+.template-card { margin-bottom: 12px; }
+.template-card .template-label {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.template-card h1 { font-size: 1.15rem; margin: 2px 0 4px; }
+.template-card .template-summary { margin: 0 0 6px; font-size: 0.88rem; line-height: 1.4; color: var(--muted); }
+.template-card details { font-size: 0.88rem; }
+.template-card summary, .more-settings summary, .wishes summary { cursor: pointer; color: var(--accent); min-height: 32px; display: flex; align-items: center; }
+.template-card ul { margin: 4px 0; padding-left: 20px; line-height: 1.4; }
+
+.describe {
+  margin: 4px 0 16px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafbfc;
+}
+.describe label { display: block; font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; }
+.describe textarea {
+  width: 100%;
+  min-height: 60px;
+  max-height: 40vh;      /* grows with the text up to here, then scrolls */
+  overflow-y: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: none;
+}
+.describe .ask {
+  margin-top: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.describe .ask:disabled { background: #c9ced4; cursor: default; }
+.describe .note { margin: 6px 0 0; font-size: 0.8rem; }
+.describe-result { margin-top: 10px; font-size: 0.9rem; line-height: 1.4; }
+.describe-result p { margin: 4px 0; }
+.describe-result .asked { color: var(--muted); font-style: italic; }
+.describe-result ul { margin: 4px 0; padding-left: 20px; }
+.describe-result ul.muted { color: var(--muted); }
+.describe-result .not-possible {
+  padding: 8px 10px;
+  border: 1px solid #fedf89;
+  border-radius: 8px;
+  background: #fffaeb;
+  color: #7a5a10;
+}
+.describe-result .undo, .wishes button {
+  margin-top: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: inherit;
+  cursor: pointer;
+}
+.wishes { margin-top: 10px; font-size: 0.88rem; }
+.wishes ul { padding-left: 20px; line-height: 1.4; }
+.more-settings { margin: 6px 0 4px; }

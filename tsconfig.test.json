@@ -23,5 +23,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["tests", "src/core", "src/app/state.ts", "src/app/controls/sliders.ts", "src/app/view3d/poses.ts", "src/app/view3d/panelGeometry.ts"]
+  "include": ["tests", "server", "src/core", "src/app/state.ts", "src/app/controls/sliders.ts", "src/app/view3d/poses.ts", "src/app/view3d/panelGeometry.ts"]
 }

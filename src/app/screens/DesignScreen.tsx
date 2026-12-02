@@ -1,8 +1,11 @@
 import { useMemo, useState, type Dispatch } from 'react';
 import type { DesignSpec } from '../../core/types.ts';
+import { GABLED_BOX_INFO } from '../../core/templates/info.ts';
+import { DescribeChange } from '../controls/DescribeChange.tsx';
 import { DesignControls } from '../controls/DesignControls.tsx';
 import { ExportButton } from '../controls/ExportButton.tsx';
 import { Slider } from '../controls/Slider.tsx';
+import { TemplateCard } from '../controls/TemplateCard.tsx';
 import type { DesignAction } from '../state.ts';
 import type { Built } from '../useModel.ts';
 import { pulledApartScene, stepScene, type Scene } from '../view3d/poses.ts';
@@ -27,9 +30,10 @@ interface Props {
   built: Built;
   checks: Checks;
   onExport(): void;
+  onSketch(): void;
 }
 
-export function DesignScreen({ spec, dispatch, built, checks, onExport }: Props) {
+export function DesignScreen({ spec, dispatch, built, checks, onExport, onSketch }: Props) {
   const [mode, setMode] = useState<Mode>('assembled');
   const [explode, setExplode] = useState(40);
   const [listOpen, setListOpen] = useState(false);
@@ -81,8 +85,10 @@ export function DesignScreen({ spec, dispatch, built, checks, onExport }: Props)
         </div>
       </section>
       <section className="controls" aria-label="Design">
-        <h1>Gabled box</h1>
+        <TemplateCard info={GABLED_BOX_INFO} />
+        <button type="button" className="from-sketch" onClick={onSketch}>Start from a sketch or photo…</button>
         {built.error && <p className="alert" role="alert">{built.error}</p>}
+        <DescribeChange spec={spec} dispatch={dispatch} />
         <DesignControls spec={spec} dispatch={dispatch} />
         <ExportButton model={built.current} checks={checks} onExport={onExport} />
       </section>
