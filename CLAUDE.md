@@ -1,0 +1,26 @@
+This repo builds a browser app that turns a design spec into laser-cut panels.
+
+- Read docs/BUILD_BRIEF.md before changing anything in src/core.
+- src/core is pure TypeScript: no React, three.js or DOM imports.
+- All lengths are millimetres. Outlines are closed and counter-clockwise.
+- reference/ holds the Python prototype. Its output is the ground truth for step 1.
+- Run `npm test` before finishing any change. Never loosen a geometry tolerance
+  to make a test pass; find the cause.
+- Do not change hook, slot or assembly-order rules without updating the brief.
+
+## Docs
+
+| Doc | What it is |
+| --- | --- |
+| docs/BUILD_BRIEF.md | The build brief: stack, layout, data model, build steps. Build from this. |
+| docs/photo-to-lasercut-plan.md | Background: pipeline, joint findings, templates. |
+| docs/photo-to-lasercut-browser-app.md | Background: screens, 3D view modes, build order. |
+
+## Running things
+
+- Dev server: `npm run dev` on port 5180.
+- Type check: `npm run typecheck`. Tests: `npm test`.
+- tests/fixtures/*.svg are the prototype's output for the step 1 comparison
+  settings. Regenerate with `sh scripts/make-fixtures.sh` (needs Docker).
+- Python is not installed on the desktop; run the prototype in Docker, e.g.
+  `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W)/reference:/ref" -w /ref python:3.12-slim python check.py`
