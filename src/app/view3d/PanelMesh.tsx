@@ -1,7 +1,6 @@
-import { Edges } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
 import type { Panel, Vec3 } from '../../core/types.ts';
-import { panelGeometry, panelPlacement } from './panelGeometry.ts';
+import { panelEdges, panelGeometry, panelPlacement } from './panelGeometry.ts';
 import type { Tint } from './poses.ts';
 
 interface Props {
@@ -20,17 +19,23 @@ const COLOURS = {
 
 export function PanelMesh({ panel, thickness, offset, tint }: Props) {
   const geometry = useMemo(() => panelGeometry(panel, thickness), [panel, thickness]);
+  const edges = useMemo(() => panelEdges(panel, thickness), [panel, thickness]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => edges.dispose(), [edges]);
   const { position, quaternion } = useMemo(() => panelPlacement(panel), [panel]);
   const colour = COLOURS[tint ?? 'wood'];
   return (
-    <mesh
-      geometry={geometry}
+    <group
       position={[position.x + offset[0], position.y + offset[1], position.z + offset[2]]}
       quaternion={quaternion}
     >
-      <meshStandardMaterial color={colour.face} roughness={0.85} />
-      <Edges threshold={20} color={colour.edge} />
-    </mesh>
+      <mesh geometry={geometry}>
+        {/* Pushed back a little so the edge lines on the faces are not hidden by the faces themselves. */}
+        <meshStandardMaterial color={colour.face} roughness={0.85} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+      </mesh>
+      <lineSegments geometry={edges}>
+        <lineBasicMaterial color={colour.edge} />
+      </lineSegments>
+    </group>
   );
 }
