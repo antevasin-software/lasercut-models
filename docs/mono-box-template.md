@@ -1,6 +1,6 @@
 # Second template: single-slope roof box
 
-Status: draft, decisions made, not started (2 December 2026). Step 7 of the
+Status: deferred (2 December 2026): decisions made, not started, set aside for now. Step 7 of the
 build order in `docs/photo-to-lasercut-browser-app.md`; built after step 6
 (`docs/assembly-steps.md`).
 

@@ -2,7 +2,7 @@
 
 Written 2 December 2026. This is the document to build from.
 
-Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. Next to build: the second template (docs/mono-box-template.md).
+Status: approved. Steps 1 to 4 built (2 December 2026), and step 6 of the browser app plan (docs/assembly-steps.md). The app still to be tried on a real phone. Still to do: enter the real bed size, cut the test piece, then cut one house. The second template (docs/mono-box-template.md) is deferred.
 
 Background reading, in this repository:
 

@@ -16,7 +16,7 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 | docs/photo-to-lasercut-plan.md | Background: pipeline, joint findings, templates. |
 | docs/photo-to-lasercut-browser-app.md | Background: screens, 3D view modes, build order. |
 | docs/assembly-steps.md | Build step 6: steps check, steps view, instructions page. Built. |
-| docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Draft. |
+| docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Deferred: do not start without asking. |
 
 ## Running things
 
