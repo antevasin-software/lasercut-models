@@ -14,13 +14,13 @@ export const GABLED_BOX_INFO: TemplateInfo = {
   id: 'gabledBox',
   name: 'Gabled box',
   summary: 'A box with a two-sided pitched roof, hung from a loop on the ridge. Every joint is a hook that pushes through a slot and slides to lock: no glue, no screws.',
-  parts: ['front (with the entrance)', 'back', 'two side walls', 'base (with the porch)', 'two roof panels', 'spine with the hanging loop'],
+  parts: ['front (with the entrance)', 'back', 'two side walls', 'base (with the porch)', 'two roof panels', 'spine with the hanging loop', 'optional plinth under the base: front, back and two sides'],
   limits: [
     'one storey',
     'a two-sided pitched roof only',
     'at most one entrance, round, in the front wall',
     'always hangs from its loop; no freestanding or wall-mounted version yet',
-    'no extra parts (perches, plinths, trays, canopies, decoration)',
+    'no extra parts other than the plinth (no perches, trays, canopies or decoration)',
   ],
 };
 

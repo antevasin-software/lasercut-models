@@ -5,9 +5,10 @@
 // Coordinates in assembled space: x across the width (0 on the centre line),
 // y front to back (0 at the outer face of the front wall), z up (0 at the top
 // face of the base).
+import { plinthBaseSlots, plinthHooks, plinthMass, plinthPanels, plinthSteps, PLINTH_IDS } from '../addOns/plinth.ts';
 import { HOOK, hookDepth, hookOutline, hookSlot } from '../joints/hook.ts';
 import { pyRound } from '../num.ts';
-import type { AssemblyStep, Body, DesignSpec, Feature, Hook, Model, Panel, Pt, Vec3 } from '../types.ts';
+import type { AddOn, AssemblyStep, Body, DesignSpec, Feature, Hook, Model, Panel, Pt, Vec3 } from '../types.ts';
 import { rect } from '../vec.ts';
 
 /** Fixed sizes of the gabled box that are not in the spec. */
@@ -59,6 +60,7 @@ export interface GabledBoxDims {
   loopReach: number;   // half the loop plate's width, measured along the slope
   loopY: number;       // loop position front to back: the balance point, kept inside the walls
   massY: number;       // front-to-back centre of mass, before loopY keeps it inside the walls
+  plinthH: number;     // plinth height below the base, 0 for no plinth
 }
 
 export const PANEL = {
@@ -107,9 +109,10 @@ class NotSupported extends Error {
 type GableRoof = Extract<Body['roof'], { kind: 'gable' }>;
 type RoundHole = Extract<Feature, { kind: 'roundHole' }>;
 type HangingLoop = Extract<Feature, { kind: 'hangingLoop' }>;
+type Plinth = Extract<AddOn, { kind: 'plinth' }>;
 
 /** Checks the spec is something 0.1 can build, and picks out its parts. */
-function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop } {
+function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHole; loop: HangingLoop; plinth?: Plinth } {
   if (spec.version !== 1) throw new NotSupported(`design version ${String(spec.version)}`);
   if (spec.joints !== 'hook') throw new NotSupported(`${String(spec.joints)} joints`);
   if (spec.bodies.length !== 1) throw new NotSupported(`${spec.bodies.length} bodies (0.1 builds exactly one)`);
@@ -117,7 +120,13 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
   if (body.attachTo) throw new NotSupported('a body attached to another body');
   if (body.floors.length > 0) throw new NotSupported('internal floors');
   if (body.roof.kind !== 'gable') throw new NotSupported(`a ${body.roof.kind} roof`);
-  if (spec.addOns.length > 0) throw new NotSupported(`add-ons (${spec.addOns.map((a) => a.kind).join(', ')})`);
+  let plinth: Plinth | undefined;
+  for (const a of spec.addOns) {
+    if (a.kind !== 'plinth') throw new NotSupported(`a ${a.kind}`);
+    if (a.body !== body.id) throw new NotSupported(`a plinth on body "${a.body}"`);
+    if (plinth) throw new NotSupported('more than one plinth');
+    plinth = a;
+  }
   let hole: RoundHole | undefined;
   let loop: HangingLoop | undefined;
   for (const f of spec.features) {
@@ -132,12 +141,12 @@ function unpack(spec: DesignSpec): { body: Body; roof: GableRoof; hole?: RoundHo
     }
   }
   if (!loop) throw new NotSupported('a gabled box without a hanging loop');
-  return { body, roof: body.roof, hole, loop };
+  return { body, roof: body.roof, hole, loop, plinth };
 }
 
 /** Works out every dimension from the spec. Mirrors params() in the prototype. */
 export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
-  const { body, roof, hole, loop } = unpack(spec);
+  const { body, roof, hole, loop, plinth } = unpack(spec);
   const W = body.width;
   const t = spec.material.thickness;
   const edge = body.sideInset;
@@ -170,6 +179,7 @@ export function deriveGabledBox(spec: DesignSpec): GabledBoxDims {
     ridgeR: t * Math.cos(2 * th) / Math.sin(2 * th) + GABLED_BOX.ridgeClear,
     ridgeL: -(t / Math.sin(2 * th) + GABLED_BOX.ridgeClear),
     loopReach: (t / 2) / Math.cos(th),
+    plinthH: plinth ? plinth.height : 0,
   };
   const massY = centreOfMass(d);
   const lo = t + loop.width / 2 + GABLED_BOX.balanceMargin;
@@ -189,6 +199,7 @@ function centreOfMass(p: Omit<GabledBoxDims, 'loopY' | 'massY'>): number {
     [2 * D * p.HS, D / 2],
     [(W + 2 * p.margin) * baseD, (D + p.margin - p.porch) / 2],
     [2 * roofL * roofW, (D + p.ohBack - p.ohFront) / 2],
+    ...(p.plinthH > 0 ? plinthMass(p) : []),
   ];
   let num = 0;
   let den = 0;
@@ -262,6 +273,7 @@ function base(p: GabledBoxDims): Flat {
     holes.push(rect(p.xs - cl / 2, c - hw, p.xs + t + cl / 2, c + hw));       // right wall tab
     holes.push(rect(-p.xs - t - cl / 2, c - hw, -p.xs + cl / 2, c + hw));     // left wall tab
   }
+  if (p.plinthH > 0) holes.push(...plinthBaseSlots(p));                       // plinth side hooks
   return { outline: rect(-W / 2 - m, -p.porch, W / 2 + m, D + m), holes, circles: [] };
 }
 
@@ -328,6 +340,7 @@ function panels(p: GabledBoxDims): Panel[] {
     make(PANEL.roofLeft, 'roof left', roofPanel(p, true),
       [-eL * c, -p.ohFront, HP - eL * s], [0, 1, 0], [-c, 0, -s], [-s, 0, c], [-s, 0, c]),
     make(PANEL.ridgeBeam, 'spine + loop', ridgeBeam(p), [-t / 2, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 0], [0, 0, 1]),
+    ...(p.plinthH > 0 ? plinthPanels(p) : []),
   ];
 }
 
@@ -350,6 +363,7 @@ function hooks(p: GabledBoxDims): Hook[] {
     add(g, [v * c, HP - v * s], [s, c], [-c, s], p.ovRoof, PANEL.roofRight);
     add(g, [-v * c, HP - v * s], [-s, c], [c, s], p.ovRoof, PANEL.roofLeft);
   }
+  if (p.plinthH > 0) out.push(...plinthHooks(p, PANEL.base));
   return out;
 }
 
@@ -360,6 +374,8 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
   const ov = p.ov;
   const ovr = p.ovRoof;
   const walls = [PANEL.front, PANEL.back, PANEL.side1, PANEL.side2, PANEL.ridgeBeam];
+  const plinth = p.plinthH > 0;
+  const baseAndPlinth = plinth ? [PANEL.base, ...PLINTH_IDS] : [PANEL.base];   // the plinth moves with the base
   return [
     { label: `Hold the two sides upright, as far apart as the house is wide, ${ov} mm higher than they will finish.`,
       panels: [PANEL.side1, PANEL.side2], kind: 'place', direction: [0, 0, -1], distance: 0 },
@@ -371,10 +387,11 @@ function steps(p: GabledBoxDims): AssemblyStep[] {
       panels: [PANEL.back], kind: 'insert', direction: [0, -1, 0], distance: depth },
     { label: 'Lay the base flat, porch to the front.',
       panels: [PANEL.base], kind: 'place', direction: [0, 0, -1], distance: 0 },
+    ...(plinth ? plinthSteps(p) : []),
     { label: 'Lower the walls onto the base so the hooks under the front and back pass through it.',
       panels: walls, kind: 'insert', direction: [0, 0, -1], distance: depth },
     { label: `Slide the base ${ov} mm sideways, towards side 2. It now hangs on those hooks.`,
-      panels: [PANEL.base], kind: 'slide', direction: [-1, 0, 0], distance: ov },
+      panels: baseAndPlinth, kind: 'slide', direction: [-1, 0, 0], distance: ov },
     { label: `Push both sides down ${ov} mm. Their hooks lock, and the tabs underneath drop into the base so it cannot slide back.`,
       panels: [PANEL.side1, PANEL.side2], kind: 'slide', direction: [0, 0, -1], distance: ov },
     { label: 'Put the right roof panel on, over the hooks on the right slope.',

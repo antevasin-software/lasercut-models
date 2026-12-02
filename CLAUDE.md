@@ -18,6 +18,7 @@ This repo builds a browser app that turns a design spec into laser-cut panels.
 | docs/assembly-steps.md | Build step 6: steps check, steps view, instructions page. Built. |
 | docs/sketch-reader.md | Build step 8: read a sketch or photo with Claude into a draft design. Built; needs an API key to use. |
 | docs/describe-change.md | Describe a change in words; Claude sets the settings or says it is not possible. Built; settings only, never new parts. |
+| docs/plinth-addon.md | The first add-on part: a plinth under the base, flush at the front and back. Built. |
 | docs/mono-box-template.md | Build step 7: the second template, single-slope roof, freestanding. Deferred: do not start without asking. |
 
 ## Running things
